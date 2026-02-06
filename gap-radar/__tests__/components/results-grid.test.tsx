@@ -6,13 +6,13 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { ResultsGrid } from '@/components/dashboard/ResultsGrid';
-import { mockGapOpportunities } from '@/lib/mock-data';
+import { testGapOpportunities } from '../fixtures';
 
 describe('Results Grid Component (DASH-004)', () => {
   const mockOnGapClick = jest.fn();
 
   const defaultProps = {
-    gaps: mockGapOpportunities,
+    gaps: testGapOpportunities,
     onGapClick: mockOnGapClick,
   };
 
@@ -33,7 +33,7 @@ describe('Results Grid Component (DASH-004)', () => {
     render(<ResultsGrid {...defaultProps} />);
 
     // Should render a card for each gap
-    mockGapOpportunities.forEach((gap) => {
+    testGapOpportunities.forEach((gap) => {
       expect(screen.getByText(gap.title)).toBeInTheDocument();
     });
   });
@@ -42,7 +42,7 @@ describe('Results Grid Component (DASH-004)', () => {
     render(<ResultsGrid {...defaultProps} />);
 
     // Check for score values
-    mockGapOpportunities.forEach((gap) => {
+    testGapOpportunities.forEach((gap) => {
       expect(screen.getByText(gap.opportunityScore.toString())).toBeInTheDocument();
     });
   });
@@ -51,7 +51,7 @@ describe('Results Grid Component (DASH-004)', () => {
     render(<ResultsGrid {...defaultProps} />);
 
     // Check for confidence percentages
-    mockGapOpportunities.forEach((gap) => {
+    testGapOpportunities.forEach((gap) => {
       const confidencePercent = Math.round(gap.confidence * 100);
       expect(screen.getByText(`${confidencePercent}%`)).toBeInTheDocument();
     });
@@ -72,7 +72,7 @@ describe('Results Grid Component (DASH-004)', () => {
     render(<ResultsGrid {...defaultProps} />);
 
     // Check for gap types
-    mockGapOpportunities.forEach((gap) => {
+    testGapOpportunities.forEach((gap) => {
       expect(screen.getByText(gap.gapType)).toBeInTheDocument();
     });
   });
@@ -95,7 +95,7 @@ describe('Results Grid Component (DASH-004)', () => {
     const firstCard = screen.getAllByRole('button')[0];
     fireEvent.click(firstCard);
 
-    expect(mockOnGapClick).toHaveBeenCalledWith(mockGapOpportunities[0]);
+    expect(mockOnGapClick).toHaveBeenCalledWith(testGapOpportunities[0]);
   });
 
   it('should handle empty gaps array gracefully', () => {
@@ -117,7 +117,7 @@ describe('Results Grid Component (DASH-004)', () => {
 
   it('should truncate long problem descriptions', () => {
     const longGap = {
-      ...mockGapOpportunities[0],
+      ...testGapOpportunities[0],
       problem: 'This is a very long problem description that should be truncated in the card view to maintain a clean layout and prevent the cards from becoming too tall and overwhelming for users browsing through the results grid.',
     };
 
@@ -131,7 +131,7 @@ describe('Results Grid Component (DASH-004)', () => {
     render(<ResultsGrid {...defaultProps} />);
 
     // Check for recommendation text (might be truncated)
-    const firstGap = mockGapOpportunities[0];
+    const firstGap = testGapOpportunities[0];
     const recommendationSnippet = firstGap.recommendation.substring(0, 50);
 
     expect(screen.getByText(firstGap.title)).toBeInTheDocument();

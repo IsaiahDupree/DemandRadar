@@ -6,12 +6,12 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { GapCard } from '@/components/dashboard/GapCard';
-import { mockGapOpportunities } from '@/lib/mock-data';
+import { testGapOpportunities } from '../fixtures';
 
 describe('Gap Card Component (DASH-004)', () => {
   const mockOnClick = jest.fn();
 
-  const gap = mockGapOpportunities[0];
+  const gap = testGapOpportunities[0];
 
   const defaultProps = {
     gap,

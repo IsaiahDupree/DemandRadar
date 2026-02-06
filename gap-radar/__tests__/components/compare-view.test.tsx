@@ -5,7 +5,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ComparePage from '@/app/dashboard/compare/page';
-import { mockRuns } from '@/lib/mock-data';
+import { testRuns } from '../fixtures';
 
 // Mock Next.js router
 jest.mock('next/navigation', () => ({
@@ -144,8 +144,8 @@ describe('Comparison View (UI-002)', () => {
     it('should show niche query for each run', () => {
       render(<ComparePage />);
 
-      // Should display at least one niche query from mock data
-      const nicheQueries = mockRuns.slice(0, 2).map(run => run.nicheQuery);
+      // Should display at least one niche query from test data
+      const nicheQueries = testRuns.slice(0, 2).map(run => run.nicheQuery);
       const hasAnyQuery = nicheQueries.some(query => {
         try {
           screen.getByText(query);

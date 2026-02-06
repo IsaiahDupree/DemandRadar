@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,8 +8,9 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { mockGapOpportunities, mockClusters, mockAdCreatives, mockRedditMentions } from "@/lib/mock-data";
 import { Target, MessageSquare, ShoppingBag, Lightbulb, ArrowRight, Quote, ExternalLink, Search, Grid3x3, List, X, Bookmark } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { fetchGapsPageData } from "@/lib/dashboard/data";
 
 function getGapTypeBadge(type: string) {
   const colors: Record<string, string> = {
@@ -34,10 +35,43 @@ export default function GapsPage() {
   const [selectedFilters, setSelectedFilters] = useState<GapType[]>(['all']);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [savedGapIds, setSavedGapIds] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [gapOpportunities, setGapOpportunities] = useState<any[]>([]);
+  const [clusters, setClusters] = useState<any[]>([]);
+  const [adCreatives, setAdCreatives] = useState<any[]>([]);
+  const [redditMentions, setRedditMentions] = useState<any[]>([]);
+
+  // Fetch gaps data from Supabase
+  useEffect(() => {
+    const loadGapsData = async () => {
+      setLoading(true);
+      const supabase = createClient();
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        console.error('No user logged in');
+        setLoading(false);
+        return;
+      }
+
+      // Fetch gaps page data
+      const data = await fetchGapsPageData(supabase, user.id);
+
+      setGapOpportunities(data.gaps);
+      setClusters(data.clusters);
+      setAdCreatives(data.ads);
+      setRedditMentions(data.redditMentions);
+      setLoading(false);
+    };
+
+    loadGapsData();
+  }, []);
 
   // Filter gaps based on search and filters
   const filteredGaps = useMemo(() => {
-    let gaps = mockGapOpportunities;
+    let gaps = gapOpportunities;
 
     // Apply gap type filters
     if (!selectedFilters.includes('all')) {
@@ -55,7 +89,7 @@ export default function GapsPage() {
     }
 
     return gaps;
-  }, [searchQuery, selectedFilters]);
+  }, [searchQuery, selectedFilters, gapOpportunities]);
 
   const toggleFilter = (filter: GapType) => {
     if (filter === 'all') {
@@ -89,6 +123,22 @@ export default function GapsPage() {
     });
   };
 
+  if (loading) {
+    return (
+      <div className="space-y-4 sm:space-y-6">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Gap Opportunities</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Loading gaps data...
+          </p>
+        </div>
+        <div className="flex items-center justify-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div>
@@ -104,7 +154,7 @@ export default function GapsPage() {
             <CardTitle className="text-sm font-medium">Total Gaps Found</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockGapOpportunities.length}</div>
+            <div className="text-2xl font-bold">{gapOpportunities.length}</div>
             <p className="text-xs text-muted-foreground">Across all analyses</p>
           </CardContent>
         </Card>
@@ -114,7 +164,7 @@ export default function GapsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {Math.round(mockGapOpportunities.reduce((a, b) => a + b.opportunityScore, 0) / mockGapOpportunities.length)}
+              {gapOpportunities.length > 0 ? Math.round(gapOpportunities.reduce((a, b) => a + b.opportunityScore, 0) / gapOpportunities.length) : 0}
             </div>
             <p className="text-xs text-muted-foreground">Out of 100</p>
           </CardContent>
@@ -125,7 +175,7 @@ export default function GapsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockGapOpportunities.filter((g) => g.confidence > 0.8).length}
+              {gapOpportunities.filter((g) => g.confidence > 0.8).length}
             </div>
             <p className="text-xs text-muted-foreground">&gt;80% confidence</p>
           </CardContent>
@@ -243,7 +293,7 @@ export default function GapsPage() {
 
             {/* Results count */}
             <div className="text-sm text-muted-foreground">
-              Showing {filteredGaps.length} of {mockGapOpportunities.length} gaps
+              Showing {filteredGaps.length} of {gapOpportunities.length} gaps
             </div>
           </div>
         </CardContent>
@@ -398,7 +448,7 @@ export default function GapsPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {mockClusters
+                {clusters
                   .filter((c) => c.clusterType === "objection")
                   .map((cluster) => (
                     <div key={cluster.id} className="p-3 sm:p-4 border rounded-lg space-y-3">
@@ -433,7 +483,7 @@ export default function GapsPage() {
             <CardContent>
               <ScrollArea className="h-[400px]">
                 <div className="space-y-4">
-                  {mockRedditMentions.map((mention) => (
+                  {redditMentions.map((mention) => (
                     <div key={mention.id} className="p-3 sm:p-4 border rounded-lg space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -470,7 +520,7 @@ export default function GapsPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {mockClusters
+                {clusters
                   .filter((c) => c.clusterType === "angle")
                   .map((cluster) => (
                     <div key={cluster.id} className="p-4 border rounded-lg space-y-3">
@@ -504,7 +554,7 @@ export default function GapsPage() {
             <CardContent>
               <ScrollArea className="h-[400px]">
                 <div className="space-y-4">
-                  {mockAdCreatives
+                  {adCreatives
                     .sort((a, b) => (b.daysRunning || 0) - (a.daysRunning || 0))
                     .map((ad) => (
                       <div key={ad.id} className="p-4 border rounded-lg space-y-2">

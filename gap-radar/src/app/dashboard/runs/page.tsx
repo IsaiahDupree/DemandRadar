@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,9 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { mockRuns } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
+import { fetchRecentRuns } from "@/lib/dashboard/data";
+import type { Run } from "@/types";
 import { Play, MoreVertical, Eye, Download, Trash2, Clock, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 
@@ -71,12 +73,36 @@ const ITEMS_PER_PAGE = 10;
 
 export default function RunsPage() {
   const [currentPage, setCurrentPage] = useState(1);
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch runs from Supabase
+  useEffect(() => {
+    async function loadRuns() {
+      const supabase = createClient();
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      // Fetch all runs (not limited to 10)
+      const allRuns = await fetchRecentRuns(supabase, user.id, 1000);
+      setRuns(allRuns);
+      setLoading(false);
+    }
+
+    loadRuns();
+  }, []);
 
   // Calculate pagination
-  const totalPages = Math.ceil(mockRuns.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(runs.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedRuns = mockRuns.slice(startIndex, endIndex);
+  const paginatedRuns = runs.slice(startIndex, endIndex);
 
   // Handle page change
   const handlePageChange = (page: number) => {
@@ -105,7 +131,7 @@ export default function RunsPage() {
         <CardHeader>
           <CardTitle>All Runs</CardTitle>
           <CardDescription>
-            {mockRuns.length} total runs • {mockRuns.filter(r => r.status === 'complete').length} completed
+            {loading ? 'Loading...' : `${runs.length} total runs • ${runs.filter(r => r.status === 'complete').length} completed`}
           </CardDescription>
         </CardHeader>
         <CardContent>

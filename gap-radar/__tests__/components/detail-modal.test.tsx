@@ -6,11 +6,11 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { DetailModal } from '@/components/dashboard/DetailModal';
-import { mockGapOpportunities } from '@/lib/mock-data';
+import { testGapOpportunities } from '../fixtures';
 
 describe('Detail Modal Component (DASH-006)', () => {
   const mockOnClose = jest.fn();
-  const gap = mockGapOpportunities[0];
+  const gap = testGapOpportunities[0];
 
   const defaultProps = {
     gap,

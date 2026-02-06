@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,13 +8,12 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { mockUGCAssets, mockUGCRecommendations } from "@/lib/mock-data";
-import { 
-  Video, 
-  TrendingUp, 
-  Eye, 
-  Heart, 
-  MessageCircle, 
+import {
+  Video,
+  TrendingUp,
+  Eye,
+  Heart,
+  MessageCircle,
   Share2,
   Copy,
   Play,
@@ -24,6 +24,8 @@ import {
   Camera
 } from "lucide-react";
 import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { fetchUGCPageData } from "@/lib/dashboard/data";
 
 function formatNumber(num: number) {
   if (num >= 1000000) {
@@ -78,7 +80,51 @@ function copyToClipboard(text: string) {
 }
 
 export default function UGCPage() {
-  const recommendations = mockUGCRecommendations;
+  const [loading, setLoading] = useState(true);
+  const [ugcAssets, setUgcAssets] = useState<any[]>([]);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
+
+  // Fetch UGC data from Supabase
+  useEffect(() => {
+    const loadUGCData = async () => {
+      setLoading(true);
+      const supabase = createClient();
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        console.error('No user logged in');
+        setLoading(false);
+        return;
+      }
+
+      // Fetch UGC page data
+      const data = await fetchUGCPageData(supabase, user.id);
+
+      setUgcAssets(data.ugcAssets);
+      setRecommendations(data.recommendations);
+      setLoading(false);
+    };
+
+    loadUGCData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">UGC Winners</h1>
+          <p className="text-muted-foreground">
+            Loading UGC data...
+          </p>
+        </div>
+        <div className="flex items-center justify-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -95,7 +141,7 @@ export default function UGCPage() {
             <CardTitle className="text-sm font-medium">UGC Assets</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockUGCAssets.length}</div>
+            <div className="text-2xl font-bold">{ugcAssets.length}</div>
             <p className="text-xs text-muted-foreground">From TikTok & Instagram</p>
           </CardContent>
         </Card>
@@ -105,7 +151,7 @@ export default function UGCPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockUGCAssets.filter((a) => a.source === "tiktok_top_ads").length}
+              {ugcAssets.filter((a) => a.source === "tiktok_top_ads").length}
             </div>
             <p className="text-xs text-muted-foreground">Highest performers</p>
           </CardContent>
@@ -149,7 +195,7 @@ export default function UGCPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {mockUGCAssets
+                {ugcAssets
                   .sort((a, b) => (b.metrics?.score || 0) - (a.metrics?.score || 0))
                   .map((asset, index) => (
                     <div key={asset.id} className="flex gap-4 p-4 border rounded-lg">

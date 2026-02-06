@@ -1,10 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Discover Gaps Page', () => {
+test.describe('Discover Gaps Page (DISCOVER-001)', () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to the gaps/discover page
-    // Since we don't have auth set up for testing, we'll test the page directly
-    await page.goto('/dashboard/gaps');
+    // Navigate to the discover page
+    await page.goto('/dashboard/discover');
   });
 
   test('should display gap cards grid', async ({ page }) => {

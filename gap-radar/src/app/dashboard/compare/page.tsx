@@ -15,10 +15,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockRuns } from "@/lib/mock-data";
 import { Run } from "@/types";
 import { X, CheckCircle2, Download, Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { createClient } from '@/lib/supabase/client';
+import { fetchCompletedRuns, fetchRunsByIds } from '@/lib/queries/runs';
 
 function getStatusBadge(status: string) {
   switch (status) {
@@ -58,6 +59,23 @@ function ComparePageContent() {
   const router = useRouter();
   const [selectedRunIds, setSelectedRunIds] = useState<string[]>([]);
   const [isSelecting, setIsSelecting] = useState(true);
+  const [selectedRuns, setSelectedRuns] = useState<Run[]>([]);
+  const [completedRuns, setCompletedRuns] = useState<Run[]>([]);
+  const [loading, setLoading] = useState(true);
+  const supabase = createClient();
+
+  // Fetch completed runs on mount
+  useEffect(() => {
+    async function loadCompletedRuns() {
+      setLoading(true);
+      // TODO: Get actual project ID from user session/context
+      const projectId = 'default-project'; // Replace with actual project ID
+      const runs = await fetchCompletedRuns(supabase, projectId);
+      setCompletedRuns(runs);
+      setLoading(false);
+    }
+    loadCompletedRuns();
+  }, []);
 
   // Parse run IDs from URL params
   useEffect(() => {
@@ -76,9 +94,18 @@ function ComparePageContent() {
     }
   }, [searchParams]);
 
-  // Get selected runs
-  const selectedRuns = mockRuns.filter(run => selectedRunIds.includes(run.id));
-  const completedRuns = mockRuns.filter(run => run.status === 'complete');
+  // Fetch selected runs when IDs change
+  useEffect(() => {
+    async function loadSelectedRuns() {
+      if (selectedRunIds.length > 0) {
+        const runs = await fetchRunsByIds(supabase, selectedRunIds);
+        setSelectedRuns(runs);
+      } else {
+        setSelectedRuns([]);
+      }
+    }
+    loadSelectedRuns();
+  }, [selectedRunIds]);
 
   const toggleRunSelection = (runId: string) => {
     setSelectedRunIds(prev => {
@@ -120,6 +147,14 @@ function ComparePageContent() {
   const saturationScores = selectedRuns.map(run => run.scores?.saturation || 0);
   const longevityScores = selectedRuns.map(run => run.scores?.longevity || 0);
   const dissatisfactionScores = selectedRuns.map(run => run.scores?.dissatisfaction || 0);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <p>Loading runs...</p>
+      </div>
+    );
+  }
 
   if (isSelecting || selectedRunIds.length < 2) {
     return (

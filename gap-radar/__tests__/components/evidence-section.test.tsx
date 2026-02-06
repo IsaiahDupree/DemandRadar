@@ -6,10 +6,10 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { EvidenceSection } from '@/components/dashboard/EvidenceSection';
-import { mockGapOpportunities } from '@/lib/mock-data';
+import { testGapOpportunities } from '../fixtures';
 
 describe('Evidence Section Component (DASH-006)', () => {
-  const gap = mockGapOpportunities[0];
+  const gap = testGapOpportunities[0];
 
   it('should render evidence from ads', () => {
     render(<EvidenceSection type="ads" evidence={gap.evidenceAds} />);

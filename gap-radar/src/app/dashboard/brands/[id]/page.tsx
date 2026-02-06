@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { mockAdCreatives, mockGapOpportunities } from "@/lib/mock-data";
 import { ArrowLeft, Star, ExternalLink, Calendar, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { fetchBrandData } from "@/lib/queries/brands";
 
 function getGapTypeBadge(type: string) {
   const colors: Record<string, string> = {
@@ -27,63 +28,80 @@ function getGapTypeBadge(type: string) {
 
 export default function BrandDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const brandId = params.id as string;
 
   const [isTracking, setIsTracking] = useState(false);
+  const [brandName, setBrandName] = useState<string | null>(null);
+  const [displayAds, setDisplayAds] = useState<any[]>([]);
+  const [relatedGaps, setRelatedGaps] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Get all ads for this brand
-  const brandAds = useMemo(() => {
-    return mockAdCreatives.filter(ad =>
-      ad.id === brandId || ad.advertiserName.toLowerCase().replace(/\s+/g, '-') === brandId
-    );
+  // Fetch brand data from Supabase
+  useEffect(() => {
+    const loadBrandData = async () => {
+      setLoading(true);
+      const supabase = createClient();
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        console.error('No user logged in');
+        setLoading(false);
+        return;
+      }
+
+      // First get run IDs for this user
+      const { data: runs } = await supabase
+        .from('runs')
+        .select('id')
+        .eq('user_id', user.id);
+
+      if (!runs || runs.length === 0) {
+        console.warn('No runs found for user');
+        setLoading(false);
+        return;
+      }
+
+      const runIds = runs.map((r: any) => r.id);
+
+      // Fetch brand data
+      const brandData = await fetchBrandData(supabase, runIds, brandId);
+
+      setBrandName(brandData.brandName || 'Unknown Brand');
+      setDisplayAds(brandData.ads);
+      setRelatedGaps(brandData.gaps);
+      setLoading(false);
+    };
+
+    loadBrandData();
   }, [brandId]);
 
-  // Get the brand name from the first ad or use a placeholder
-  const brandName = useMemo(() => {
-    if (brandAds.length > 0) {
-      return brandAds[0].advertiserName;
-    }
-    // For mock purposes, if brandId is test-brand-1, return first advertiser
-    if (brandId === 'test-brand-1') {
-      return mockAdCreatives[0]?.advertiserName || 'WatermarkRemover Pro';
-    }
-    return 'Unknown Brand';
-  }, [brandAds, brandId]);
-
-  // For mock purposes, if test-brand-1, show all ads from first advertiser
-  const displayAds = useMemo(() => {
-    if (brandId === 'test-brand-1') {
-      const firstAdvertiser = mockAdCreatives[0]?.advertiserName;
-      return mockAdCreatives.filter(ad => ad.advertiserName === firstAdvertiser);
-    }
-    return brandAds;
-  }, [brandId, brandAds]);
-
-  // Get gaps related to this brand (simplified - in production would be based on actual data relationships)
-  const relatedGaps = useMemo(() => {
-    // For mock, just return first few gaps
-    return mockGapOpportunities.slice(0, 3);
-  }, []);
-
   // Calculate brand metrics
-  const metrics = useMemo(() => {
-    const totalAds = displayAds.length;
-    const activeAds = displayAds.filter(ad => ad.isActive).length;
-    const avgDaysRunning = displayAds.reduce((sum, ad) => sum + (ad.daysRunning || 0), 0) / (totalAds || 1);
-    const longestRunning = Math.max(...displayAds.map(ad => ad.daysRunning || 0));
-
-    return {
-      totalAds,
-      activeAds,
-      avgDaysRunning: Math.round(avgDaysRunning),
-      longestRunning,
-    };
-  }, [displayAds]);
+  const metrics = {
+    totalAds: displayAds.length,
+    activeAds: displayAds.filter(ad => ad.isActive).length,
+    avgDaysRunning: displayAds.length > 0
+      ? Math.round(displayAds.reduce((sum, ad) => sum + (ad.daysRunning || 0), 0) / displayAds.length)
+      : 0,
+    longestRunning: displayAds.length > 0
+      ? Math.max(...displayAds.map(ad => ad.daysRunning || 0))
+      : 0,
+  };
 
   const handleTrackToggle = () => {
     setIsTracking(!isTracking);
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-4 sm:space-y-6">
+        <div className="flex items-center justify-center py-12">
+          <p className="text-muted-foreground">Loading brand data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 sm:space-y-6">

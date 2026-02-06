@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import ProgressChart from "./components/ProgressChart";
+import ProgressTracker from "@/components/dashboard/ProgressTracker";
+import { transformSnapshotsToProgress, generateInsights } from "@/lib/dashboard/progressUtils";
 
 interface Niche {
   id: string;
@@ -332,7 +334,11 @@ export default function NicheDetailPage() {
 
         {/* Progress Tab */}
         <TabsContent value="progress">
-          <ProgressChart snapshots={allSnapshots} nicheName={niche.offering_name} />
+          <ProgressTracker
+            nicheName={niche.offering_name}
+            progressData={transformSnapshotsToProgress(allSnapshots)}
+            insights={generateInsights(allSnapshots)}
+          />
         </TabsContent>
 
         {/* Briefs Tab */}

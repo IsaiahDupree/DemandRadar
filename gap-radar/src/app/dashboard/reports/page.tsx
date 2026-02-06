@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,22 +12,59 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockRuns } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
+import { fetchRecentRuns } from "@/lib/dashboard/data";
+import type { Run } from "@/types";
 import { FileText, Download, Eye, Share2, Calendar } from "lucide-react";
 
-const mockReports = mockRuns
-  .filter((r) => r.status === "complete")
-  .map((run) => ({
-    id: `report-${run.id}`,
-    runId: run.id,
-    nicheQuery: run.nicheQuery,
-    createdAt: run.finishedAt || new Date(),
-    type: "Full Dossier",
-    pages: 9,
-    exports: ["PDF", "JSON", "CSV"],
-  }));
+type Report = {
+  id: string;
+  runId: string;
+  nicheQuery: string;
+  createdAt: Date;
+  type: string;
+  pages: number;
+  exports: string[];
+};
 
 export default function ReportsPage() {
+  const [reports, setReports] = useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch runs and convert to reports
+  useEffect(() => {
+    async function loadReports() {
+      const supabase = createClient();
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      // Fetch completed runs
+      const allRuns = await fetchRecentRuns(supabase, user.id, 1000);
+      const completedRuns = allRuns.filter((r) => r.status === "complete");
+
+      // Convert runs to reports
+      const reportsData = completedRuns.map((run) => ({
+        id: `report-${run.id}`,
+        runId: run.id,
+        nicheQuery: run.nicheQuery,
+        createdAt: run.finishedAt || new Date(),
+        type: "Full Dossier",
+        pages: 9,
+        exports: ["PDF", "JSON", "CSV"],
+      }));
+
+      setReports(reportsData);
+      setLoading(false);
+    }
+
+    loadReports();
+  }, []);
   return (
     <div className="space-y-6">
       <div>
@@ -42,7 +80,7 @@ export default function ReportsPage() {
             <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockReports.length}</div>
+            <div className="text-2xl font-bold">{loading ? '...' : reports.length}</div>
             <p className="text-xs text-muted-foreground">Generated reports</p>
           </CardContent>
         </Card>
@@ -52,7 +90,7 @@ export default function ReportsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockReports.filter((r) => r.type === "Full Dossier").length}
+              {loading ? '...' : reports.filter((r) => r.type === "Full Dossier").length}
             </div>
             <p className="text-xs text-muted-foreground">Complete analyses</p>
           </CardContent>
@@ -62,7 +100,7 @@ export default function ReportsPage() {
             <CardTitle className="text-sm font-medium">This Month</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockReports.length}</div>
+            <div className="text-2xl font-bold">{loading ? '...' : reports.length}</div>
             <p className="text-xs text-muted-foreground">Reports generated</p>
           </CardContent>
         </Card>
@@ -89,7 +127,19 @@ export default function ReportsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockReports.map((report) => (
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      Loading reports...
+                    </TableCell>
+                  </TableRow>
+                ) : reports.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      No reports available. Complete an analysis run to generate a report.
+                    </TableCell>
+                  </TableRow>
+                ) : reports.map((report) => (
                   <TableRow key={report.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -143,7 +193,15 @@ export default function ReportsPage() {
 
           {/* Mobile Card View */}
           <div className="md:hidden space-y-3">
-            {mockReports.map((report) => (
+            {loading ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Loading reports...
+              </div>
+            ) : reports.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No reports available. Complete an analysis run to generate a report.
+              </div>
+            ) : reports.map((report) => (
               <div key={report.id} className="border rounded-lg p-4 space-y-3">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">

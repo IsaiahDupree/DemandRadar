@@ -3,7 +3,7 @@
   "description": "Market gap analysis platform - enter a niche, get ranked market gaps backed by Meta/Google ads, Reddit sentiment, app store data, and UGC patterns with actionable recommendations",
   "version": "3.0",
   "totalFeatures": 328,
-  "completedFeatures": 319,
+  "completedFeatures": 322,
   "phases": {
     "phase1_landing": "Landing page with NLP search and live trends",
     "phase2_collectors": "Data collectors (Meta, Reddit, Google, App Stores, TikTok, Instagram)",
@@ -3098,7 +3098,8 @@
         "Shows recent analysis runs",
         "Displays usage/credits",
         "Quick action buttons"
-      ]
+      ],
+      "notes": "Reset: was rendering mock data from src/lib/mock-data.ts instead of real Supabase data"
     },
     {
       "id": "DASH-003",
@@ -4393,7 +4394,8 @@
         "Filter panel",
         "Search bar",
         "View toggles"
-      ]
+      ],
+      "notes": "Reset: was rendering mock data from src/lib/mock-data.ts instead of real Supabase data"
     },
     {
       "id": "DISCOVER-002",
@@ -4466,7 +4468,8 @@
         "Score badges",
         "Edit/delete actions",
         "Add new CTA"
-      ]
+      ],
+      "notes": "Reset: was rendering mock data from src/lib/mock-data.ts instead of real Supabase data"
     },
     {
       "id": "BRIEF-012",
@@ -4574,7 +4577,8 @@
         "Score evolution chart",
         "Milestone markers",
         "Insights timeline"
-      ]
+      ],
+      "notes": "Reset: was rendering mock data from src/lib/mock-data.ts instead of real Supabase data"
     },
     {
       "id": "GOOGLE-001",
@@ -4794,7 +4798,8 @@
         "Ad grid",
         "Gap list",
         "Track button"
-      ]
+      ],
+      "notes": "Reset: was rendering mock data from src/lib/mock-data.ts instead of real Supabase data"
     },
     {
       "id": "BRAND-002",
@@ -4812,7 +4817,8 @@
         "Sortable columns",
         "Metrics display",
         "Click to detail"
-      ]
+      ],
+      "notes": "Reset: was rendering mock data from src/lib/mock-data.ts instead of real Supabase data"
     },
     {
       "id": "COMPETITOR-001",
@@ -5692,6 +5698,145 @@
       "category": "growth-data-plane",
       "priority": "P1",
       "passes": true
+    },
+    {
+      "id": "NOMOCK-001",
+      "name": "Replace Mock Data: Dashboard Home with Real Supabase Queries",
+      "description": "Remove mockRuns, mockGapOpportunities, mockConceptIdeas imports from src/app/dashboard/page.tsx and replace with real Supabase queries fetching actual user data",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "4h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/app/dashboard/page.tsx",
+        "src/lib/queries/dashboard.ts"
+      ],
+      "acceptance": [
+        "No imports from mock-data.ts",
+        "Data fetched from Supabase runs/gaps/concepts tables",
+        "Empty state shown when no data exists",
+        "Loading state while fetching"
+      ]
+    },
+    {
+      "id": "NOMOCK-002",
+      "name": "Replace Mock Data: Gaps Page with Real Supabase Queries",
+      "description": "Remove mockGapOpportunities, mockClusters, mockAdCreatives, mockRedditMentions from src/app/dashboard/gaps/page.tsx and replace with real data",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "6h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/app/dashboard/gaps/page.tsx",
+        "src/lib/queries/gaps.ts"
+      ],
+      "acceptance": [
+        "No imports from mock-data.ts",
+        "Gap opportunities fetched from Supabase",
+        "Clusters fetched from real clustering results",
+        "Ad creatives from Meta Ads collector",
+        "Reddit mentions from Reddit collector",
+        "Pagination and filtering work with real data"
+      ]
+    },
+    {
+      "id": "NOMOCK-003",
+      "name": "Replace Mock Data: UGC Page with Real Supabase Queries",
+      "description": "Remove mockUGCAssets, mockUGCRecommendations from src/app/dashboard/ugc/page.tsx and replace with real UGC data from collectors",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "4h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/app/dashboard/ugc/page.tsx",
+        "src/lib/queries/ugc.ts"
+      ],
+      "acceptance": [
+        "No imports from mock-data.ts",
+        "UGC assets fetched from Supabase ugc_assets table",
+        "Recommendations from real UGC analysis",
+        "Empty state when no UGC data"
+      ]
+    },
+    {
+      "id": "NOMOCK-004",
+      "name": "Replace Mock Data: Brands Page with Real Supabase Queries",
+      "description": "Remove mockAdCreatives, mockGapOpportunities from src/app/dashboard/brands/[id]/page.tsx and replace with real data",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "4h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/app/dashboard/brands/[id]/page.tsx",
+        "src/lib/queries/brands.ts"
+      ],
+      "acceptance": [
+        "No imports from mock-data.ts",
+        "Brand data fetched from Supabase",
+        "Ad creatives filtered by brand from real collector data",
+        "Gap opportunities linked to brand"
+      ]
+    },
+    {
+      "id": "NOMOCK-005",
+      "name": "Replace Mock Data: Compare Page with Real Supabase Queries",
+      "description": "Remove mockRuns from src/app/dashboard/compare/page.tsx and replace with real run data",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "3h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/app/dashboard/compare/page.tsx",
+        "src/lib/queries/runs.ts"
+      ],
+      "acceptance": [
+        "No imports from mock-data.ts",
+        "Runs fetched from Supabase runs table",
+        "Comparison metrics from real scoring data"
+      ]
+    },
+    {
+      "id": "NOMOCK-006",
+      "name": "Replace Mock Data: Ideas Page with Real Supabase Queries",
+      "description": "Remove mockConceptIdeas, mockAppStoreResults from src/app/dashboard/ideas/page.tsx and replace with real concept data",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "4h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/app/dashboard/ideas/page.tsx",
+        "src/lib/queries/ideas.ts"
+      ],
+      "acceptance": [
+        "No imports from mock-data.ts",
+        "Concept ideas from Supabase concept_ideas table",
+        "App store results from collector data"
+      ]
+    },
+    {
+      "id": "NOMOCK-007",
+      "name": "Delete mock-data.ts and Remove All Mock Test Dependencies",
+      "description": "Delete src/lib/mock-data.ts entirely. Update any test files that import from it to use proper test fixtures instead",
+      "priority": "P0",
+      "phase": 1,
+      "effort": "2h",
+      "passes": true,
+      "category": "data",
+      "files": [
+        "src/lib/mock-data.ts"
+      ],
+      "acceptance": [
+        "src/lib/mock-data.ts deleted",
+        "No file in src/ imports from mock-data",
+        "All tests pass with test fixtures instead of mock-data",
+        "grep -r 'mock-data' src/ returns zero results"
+      ]
     }
   ],
   "phases_extended": {

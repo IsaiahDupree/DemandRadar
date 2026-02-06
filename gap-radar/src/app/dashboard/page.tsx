@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,9 +19,11 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, Radar } from "recharts";
-import { mockRuns, mockGapOpportunities, mockConceptIdeas } from "@/lib/mock-data";
 import { Play, Target, Lightbulb, TrendingUp, ArrowRight, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { Run, GapOpportunity, ConceptIdea } from "@/types";
+import { fetchDashboardData } from "@/lib/dashboard/data";
 
 const scoreData = [
   { metric: "Saturation", score: 67 },
@@ -72,8 +75,51 @@ function getStatusBadge(status: string) {
 }
 
 export default function DashboardPage() {
-  const completedRuns = mockRuns.filter((r) => r.status === "complete");
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [gapOpportunities, setGapOpportunities] = useState<GapOpportunity[]>([]);
+  const [conceptIdeas, setConceptIdeas] = useState<ConceptIdea[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadDashboardData() {
+      const supabase = createClient();
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      setUserId(user.id);
+
+      // Fetch all dashboard data
+      const data = await fetchDashboardData(supabase, user.id);
+
+      setRuns(data.runs);
+      setGapOpportunities(data.gapOpportunities);
+      setConceptIdeas(data.conceptIdeas);
+      setLoading(false);
+    }
+
+    loadDashboardData();
+  }, []);
+
+  const completedRuns = runs.filter((r) => r.status === "complete");
   const latestRun = completedRuns[0];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -100,7 +146,7 @@ export default function DashboardPage() {
             <Play className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockRuns.length}</div>
+            <div className="text-2xl font-bold">{runs.length}</div>
             <p className="text-xs text-muted-foreground">
               {completedRuns.length} completed
             </p>
@@ -113,9 +159,11 @@ export default function DashboardPage() {
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockGapOpportunities.length}</div>
+            <div className="text-2xl font-bold">{gapOpportunities.length}</div>
             <p className="text-xs text-muted-foreground">
-              Avg score: {Math.round(mockGapOpportunities.reduce((a, b) => a + b.opportunityScore, 0) / mockGapOpportunities.length)}
+              {gapOpportunities.length > 0
+                ? `Avg score: ${Math.round(gapOpportunities.reduce((a, b) => a + b.opportunityScore, 0) / gapOpportunities.length)}`
+                : 'No gaps yet'}
             </p>
           </CardContent>
         </Card>
@@ -126,9 +174,9 @@ export default function DashboardPage() {
             <Lightbulb className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockConceptIdeas.length}</div>
+            <div className="text-2xl font-bold">{conceptIdeas.length}</div>
             <p className="text-xs text-muted-foreground">
-              {mockConceptIdeas.filter((c) => c.metrics?.opportunityScore && c.metrics.opportunityScore > 75).length} high opportunity
+              {conceptIdeas.filter((c) => c.metrics?.opportunityScore && c.metrics.opportunityScore > 75).length} high opportunity
             </p>
           </CardContent>
         </Card>
@@ -140,7 +188,9 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {Math.round(completedRuns.reduce((a, b) => a + (b.scores?.confidence || 0), 0) / completedRuns.length * 100)}%
+              {completedRuns.length > 0
+                ? `${Math.round(completedRuns.reduce((a, b) => a + (b.scores?.confidence || 0), 0) / completedRuns.length * 100)}%`
+                : '—'}
             </div>
             <p className="text-xs text-muted-foreground">
               Data quality score
@@ -154,7 +204,7 @@ export default function DashboardPage() {
         {/* Latest Analysis Scores */}
         <Card>
           <CardHeader>
-            <CardTitle>Latest Analysis: {latestRun?.nicheQuery}</CardTitle>
+            <CardTitle>Latest Analysis: {latestRun?.nicheQuery || 'No runs yet'}</CardTitle>
             <CardDescription>
               Score breakdown from market analysis
             </CardDescription>
@@ -217,86 +267,94 @@ export default function DashboardPage() {
           </Button>
         </CardHeader>
         <CardContent>
-          {/* Desktop Table */}
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Niche</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Opportunity</TableHead>
-                  <TableHead>Confidence</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mockRuns.map((run) => (
-                  <TableRow key={run.id}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        {getStatusIcon(run.status)}
-                        {run.nicheQuery}
-                      </div>
-                    </TableCell>
-                    <TableCell>{getStatusBadge(run.status)}</TableCell>
-                    <TableCell>
-                      {run.status === "complete" ? (
-                        <div className="flex items-center gap-2">
-                          <Progress value={run.scores?.opportunity} className="w-16 h-2" />
-                          <span className="text-sm">{run.scores?.opportunity}</span>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {run.status === "complete" ? (
-                        <span>{Math.round((run.scores?.confidence || 0) * 100)}%</span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {run.startedAt?.toLocaleDateString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Mobile Cards */}
-          <div className="md:hidden space-y-3">
-            {mockRuns.map((run) => (
-              <div key={run.id} className="border rounded-lg p-3 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    {getStatusIcon(run.status)}
-                    <span className="font-medium truncate">{run.nicheQuery}</span>
-                  </div>
-                  {getStatusBadge(run.status)}
-                </div>
-                {run.status === "complete" && (
-                  <div className="space-y-1.5 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Opportunity</span>
-                      <div className="flex items-center gap-2">
-                        <Progress value={run.scores?.opportunity} className="w-12 h-1.5" />
-                        <span className="font-medium">{run.scores?.opportunity}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Confidence</span>
-                      <span className="font-medium">{Math.round((run.scores?.confidence || 0) * 100)}%</span>
-                    </div>
-                  </div>
-                )}
-                <div className="text-xs text-muted-foreground">
-                  {run.startedAt?.toLocaleDateString()}
-                </div>
+          {runs.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No analysis runs yet. Start your first run to see results here.</p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Niche</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Opportunity</TableHead>
+                      <TableHead>Confidence</TableHead>
+                      <TableHead>Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {runs.map((run) => (
+                      <TableRow key={run.id}>
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-2">
+                            {getStatusIcon(run.status)}
+                            {run.nicheQuery}
+                          </div>
+                        </TableCell>
+                        <TableCell>{getStatusBadge(run.status)}</TableCell>
+                        <TableCell>
+                          {run.status === "complete" && run.scores ? (
+                            <div className="flex items-center gap-2">
+                              <Progress value={run.scores?.opportunity} className="w-16 h-2" />
+                              <span className="text-sm">{run.scores?.opportunity}</span>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {run.status === "complete" && run.scores ? (
+                            <span>{Math.round((run.scores?.confidence || 0) * 100)}%</span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {run.startedAt?.toLocaleDateString()}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
-            ))}
-          </div>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden space-y-3">
+                {runs.map((run) => (
+                  <div key={run.id} className="border rounded-lg p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        {getStatusIcon(run.status)}
+                        <span className="font-medium truncate">{run.nicheQuery}</span>
+                      </div>
+                      {getStatusBadge(run.status)}
+                    </div>
+                    {run.status === "complete" && run.scores && (
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex items-center justify-between">
+                          <span className="text-muted-foreground">Opportunity</span>
+                          <div className="flex items-center gap-2">
+                            <Progress value={run.scores?.opportunity} className="w-12 h-1.5" />
+                            <span className="font-medium">{run.scores?.opportunity}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-muted-foreground">Confidence</span>
+                          <span className="font-medium">{Math.round((run.scores?.confidence || 0) * 100)}%</span>
+                        </div>
+                      </div>
+                    )}
+                    <div className="text-xs text-muted-foreground">
+                      {run.startedAt?.toLocaleDateString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -315,32 +373,38 @@ export default function DashboardPage() {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {mockGapOpportunities.slice(0, 3).map((gap, index) => (
-              <div key={gap.id} className="flex items-start gap-4 p-4 border rounded-lg">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">
-                  {index + 1}
-                </div>
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-semibold">{gap.title}</h4>
-                    <Badge variant="outline">{gap.gapType}</Badge>
+          {gapOpportunities.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No gap opportunities yet. Complete an analysis run to find market gaps.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {gapOpportunities.slice(0, 3).map((gap, index) => (
+                <div key={gap.id} className="flex items-start gap-4 p-4 border rounded-lg">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">
+                    {index + 1}
                   </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2">
-                    {gap.problem}
-                  </p>
-                  <div className="flex items-center gap-4 text-sm">
-                    <span className="text-muted-foreground">
-                      Score: <span className="font-medium text-foreground">{gap.opportunityScore}</span>
-                    </span>
-                    <span className="text-muted-foreground">
-                      Confidence: <span className="font-medium text-foreground">{Math.round(gap.confidence * 100)}%</span>
-                    </span>
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-semibold">{gap.title}</h4>
+                      <Badge variant="outline">{gap.gapType}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {gap.problem}
+                    </p>
+                    <div className="flex items-center gap-4 text-sm">
+                      <span className="text-muted-foreground">
+                        Score: <span className="font-medium text-foreground">{gap.opportunityScore}</span>
+                      </span>
+                      <span className="text-muted-foreground">
+                        Confidence: <span className="font-medium text-foreground">{Math.round(gap.confidence * 100)}%</span>
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -1,16 +1,19 @@
 "use client";
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { mockConceptIdeas, mockAppStoreResults } from "@/lib/mock-data";
-import { 
-  Lightbulb, 
-  Globe, 
-  Smartphone, 
+import { ConceptIdea, AppStoreResult } from "@/types";
+import { createClient } from '@/lib/supabase/client';
+import { fetchConceptIdeas, fetchAppStoreResults } from '@/lib/queries/ideas';
+import {
+  Lightbulb,
+  Globe,
+  Smartphone,
   MonitorSmartphone,
   DollarSign,
   TrendingUp,
@@ -91,6 +94,37 @@ function formatCurrency(value: number) {
 }
 
 export default function IdeasPage() {
+  const [conceptIdeas, setConceptIdeas] = useState<ConceptIdea[]>([]);
+  const [appStoreResults, setAppStoreResults] = useState<AppStoreResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const supabase = createClient();
+
+  useEffect(() => {
+    async function loadData() {
+      setLoading(true);
+      // TODO: Get actual run ID from URL params or user context
+      const runId = 'default-run'; // Replace with actual run ID
+
+      const [ideas, apps] = await Promise.all([
+        fetchConceptIdeas(supabase, runId),
+        fetchAppStoreResults(supabase, runId),
+      ]);
+
+      setConceptIdeas(ideas);
+      setAppStoreResults(apps);
+      setLoading(false);
+    }
+    loadData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <p>Loading product ideas...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div>
@@ -106,7 +140,7 @@ export default function IdeasPage() {
             <CardTitle className="text-sm font-medium">Total Ideas</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockConceptIdeas.length}</div>
+            <div className="text-2xl font-bold">{conceptIdeas.length}</div>
           </CardContent>
         </Card>
         <Card>
@@ -115,7 +149,7 @@ export default function IdeasPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockConceptIdeas.filter((c) => c.metrics?.opportunityScore && c.metrics.opportunityScore > 75).length}
+              {conceptIdeas.filter((c) => c.metrics?.opportunityScore && c.metrics.opportunityScore > 75).length}
             </div>
           </CardContent>
         </Card>
@@ -125,7 +159,7 @@ export default function IdeasPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockConceptIdeas.filter((c) => c.platformRecommendation === "web").length}
+              {conceptIdeas.filter((c) => c.platformRecommendation === "web").length}
             </div>
           </CardContent>
         </Card>
@@ -135,7 +169,7 @@ export default function IdeasPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mockConceptIdeas.filter((c) => c.metrics?.humanTouchLevel === "low").length}
+              {conceptIdeas.filter((c) => c.metrics?.humanTouchLevel === "low").length}
             </div>
           </CardContent>
         </Card>
@@ -149,7 +183,7 @@ export default function IdeasPage() {
         </TabsList>
 
         <TabsContent value="cards" className="space-y-6">
-          {mockConceptIdeas.map((idea, index) => (
+          {conceptIdeas.map((idea, index) => (
             <Card key={idea.id} className="overflow-hidden">
               <CardHeader className="bg-muted/30">
                 {/* Mobile Layout */}
@@ -381,7 +415,7 @@ export default function IdeasPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {mockConceptIdeas.map((idea) => (
+                    {conceptIdeas.map((idea) => (
                       <tr key={idea.id} className="border-b">
                         <td className="py-3 px-2 font-medium">{idea.name}</td>
                         <td className="py-3 px-2 text-center">{getPlatformBadge(idea.platformRecommendation)}</td>
@@ -411,7 +445,7 @@ export default function IdeasPage() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 {["ios", "android", "web"].map((platform) => {
-                  const apps = mockAppStoreResults.filter((a) => a.platform === platform);
+                  const apps = appStoreResults.filter((a) => a.platform === platform);
                   const avgRating = apps.length > 0 
                     ? apps.reduce((a, b) => a + b.rating, 0) / apps.length 
                     : 0;
