@@ -93,37 +93,58 @@ export async function GET(request: NextRequest) {
 
   const extractionScript = `
 (function() {
-  const cardTexts = document.body.innerText;
-  
-  const libraryIds = cardTexts.match(/Library ID: \\d+/g) || [];
-  const startDates = cardTexts.match(/Started running on [A-Za-z]+ \\d+, \\d+/g) || [];
-  
-  const lines = cardTexts.split('\\n');
-  const advertisers = [];
-  
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i] === 'Sponsored' && i > 0) {
-      const name = lines[i-1].trim();
-      if (name.length > 1 && name.length < 60 && !name.includes('See')) {
-        advertisers.push(name);
-      }
+  var bodyText = document.body.innerText;
+  var totalMatch = bodyText.match(/~?([\\d,]+)\\s+results?/i);
+  var totalResults = totalMatch ? totalMatch[1] : '0';
+  var libraryIds = (bodyText.match(/Library ID:\\s*\\d+/g) || []).map(function(m) { return m.replace('Library ID:', '').trim(); });
+  var startDates = (bodyText.match(/Started running on\\s+[A-Za-z]+ \\d+, \\d+/g) || []).map(function(m) { return m.replace('Started running on', '').trim(); });
+  var lines = bodyText.split('\\n');
+  var advertisers = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].trim() === 'Sponsored' && i > 0) {
+      var name = lines[i-1].trim();
+      if (name.length > 1 && name.length < 80 && name.indexOf('See ad') === -1 && name.indexOf('results') === -1) advertisers.push(name);
     }
   }
-  
-  const adCopyPattern = /Sponsored\\n([^]*?)(?=\\d+:\\d+|Low impression|Library ID|$)/g;
-  const copies = [...cardTexts.matchAll(adCopyPattern)]
-    .map(m => m[1].trim())
-    .filter(t => t.length > 20 && t.length < 1000);
-
+  advertisers = advertisers.filter(function(v, i, a) { return a.indexOf(v) === i; });
+  var adCopyPattern = /Sponsored\\n([\\s\\S]*?)(?=Library ID:|Started running|$)/g;
+  var copies = []; var match;
+  while ((match = adCopyPattern.exec(bodyText)) !== null) { var block = match[1].trim(); if (block.length > 10 && block.length < 2000) copies.push(block); }
+  var activeStatuses = (bodyText.match(/\\n(Active|Inactive)\\n/g) || []).map(function(s) { return s.trim(); });
+  var ctaTerms = ['Shop now','Shop Now','Learn more','Learn More','Sign up','Sign Up','Get offer','Get Offer','Book now','Book Now','Download','Contact us','Contact Us','Apply now','Apply Now','Subscribe','Order now','Order Now'];
+  var ctaResults = []; var allDS = document.querySelectorAll('div, span');
+  for (var d = 0; d < allDS.length; d++) { var txt = (allDS[d].innerText || '').trim(); if (txt.length > 2 && txt.length < 30 && ctaTerms.indexOf(txt) !== -1 && (ctaResults.length === 0 || ctaResults[ctaResults.length-1] !== txt)) ctaResults.push(txt); }
+  var adLinks = []; var anchors = document.querySelectorAll('a[href*="l.facebook.com"], a[href*="fb.me"]');
+  for (var a = 0; a < anchors.length; a++) { var href = anchors[a].href; if (href && href.indexOf('ads/library') === -1) adLinks.push(href); }
+  var domainPattern = /\\n([A-Z][A-Z0-9-]+\\.[A-Z]{2,})\\n/g; var domains = [];
+  while ((match = domainPattern.exec(bodyText)) !== null) { var dom = match[1].trim(); if (dom.length > 3 && dom.length < 60 && dom.indexOf(' ') === -1) domains.push(dom); }
+  var headlinePattern = /[A-Z][A-Z0-9-]+\\.[A-Z]{2,}\\n(.+?)\\n(.+?)\\n(?:Shop now|Learn more|Sign up|Get offer|Book now|Download|Contact us|Apply now|Subscribe|Order now)/gi;
+  var headlines = [];
+  while ((match = headlinePattern.exec(bodyText)) !== null && headlines.length < 200) { headlines.push({title: match[1].trim(), description: match[2].trim()}); }
+  var adImages = []; var imgs = document.querySelectorAll('img');
+  for (var im = 0; im < imgs.length; im++) { var src=imgs[im].src||''; var w=imgs[im].naturalWidth||imgs[im].width||0; var h=imgs[im].naturalHeight||imgs[im].height||0; var alt=imgs[im].alt||''; if(w>=200&&h>=200&&src.indexOf('fbcdn.net')!==-1) adImages.push({src:src,alt:alt,w:w,h:h}); }
+  var adVideos = []; var vids = document.querySelectorAll('video');
+  for (var v = 0; v < vids.length; v++) { adVideos.push({poster:vids[v].poster||'',src:vids[v].src||'',duration:vids[v].duration||0,width:vids[v].videoWidth||0,height:vids[v].videoHeight||0}); }
+  var advertiserProfiles = []; var allAnchors2 = document.querySelectorAll('a'); var seenProf = {};
+  for (var ap = 0; ap < allAnchors2.length; ap++) { var href2 = allAnchors2[ap].href||''; var txt2 = (allAnchors2[ap].innerText||'').trim(); var pm = href2.match(/facebook\\.com\\/([a-zA-Z0-9._-]+)\\/?$/); if (pm && txt2.length > 1 && txt2.length < 60 && !seenProf[href2] && href2.indexOf('ads/library') === -1 && href2.indexOf('l.facebook.com') === -1 && txt2 !== 'Log in' && txt2 !== 'Privacy' && txt2 !== 'Terms' && txt2 !== 'FAQ' && txt2 !== 'Cookies' && txt2 !== 'About ads and data use') { seenProf[href2]=true; advertiserProfiles.push({name:txt2,slug:pm[1],url:href2,isNumericId:/^\\d+$/.test(pm[1])}); } }
+  var multiVersionCount = 0; var allSpans2 = document.querySelectorAll('span');
+  for (var mv = 0; mv < allSpans2.length; mv++) { if ((allSpans2[mv].innerText||'').trim() === 'This ad has multiple versions') multiVersionCount++; }
+  var sharedCreatives = []; for (var sc2 = 0; sc2 < allSpans2.length; sc2++) { var scM = (allSpans2[sc2].innerText||'').match(/(\\d+) ads? use this creative/); if (scM) sharedCreatives.push(parseInt(scM[1])); }
+  var maskDivs2 = document.querySelectorAll('div[style*="mask-image"]'); var platByY = {};
+  for (var pd = 0; pd < maskDivs2.length; pd++) { var r = maskDivs2[pd].getBoundingClientRect(); if (r.width===12&&r.height===12&&r.y>200) { var yb=Math.round(r.y/10)*10; platByY[yb]=(platByY[yb]||0)+1; } }
+  var platCounts = []; for (var yy in platByY) platCounts.push(platByY[yy]);
+  var prices = bodyText.match(/[\\$\\u20AC\\u00A3\\u20B9]\\s*[\\d,.]+/g) || [];
+  var videoDurations = bodyText.match(/\\d+:\\d+\\s*\\/\\s*\\d+:\\d+/g) || [];
   return {
-    query: '${query}',
-    country: '${country}',
-    totalResults: cardTexts.match(/~(\\d+) results/)?.[1] || '0',
-    libraryIds: libraryIds.slice(0, 100),
-    startDates: startDates.slice(0, 100),
-    advertisers: [...new Set(advertisers)].slice(0, 100),
-    sampleAdCopy: copies.slice(0, 100),
-    scrapedAt: new Date().toISOString()
+    query: '${query}', country: '${country}', totalResults: totalResults,
+    libraryIds: libraryIds.slice(0,200), startDates: startDates.slice(0,200), advertisers: advertisers.slice(0,200),
+    sampleAdCopy: copies.slice(0,200), activeStatuses: activeStatuses.slice(0,200), ctaButtons: ctaResults.slice(0,200),
+    landingLinks: adLinks.slice(0,200), landingDomains: domains.slice(0,200), headlines: headlines.slice(0,200),
+    creativeImages: adImages.slice(0,200), videos: adVideos.slice(0,200),
+    advertiserProfiles: advertiserProfiles.slice(0,200), multiVersionCount: multiVersionCount,
+    sharedCreatives: sharedCreatives.slice(0,200), platformIconCounts: platCounts.slice(0,200),
+    prices: prices.slice(0,200), videoDurations: videoDurations.slice(0,200),
+    scrapedAt: new Date().toISOString(), pageUrl: window.location.href
   };
 })();
 `;
