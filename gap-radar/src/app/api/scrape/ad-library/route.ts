@@ -7,6 +7,8 @@ import {
   AD_LIBRARY_COUNTRIES,
   AD_LIBRARY_LANGUAGES
 } from '@/lib/collectors/ad-library-scraper';
+import { persistScrapeResult } from '@/lib/collectors/ad-library-persistence';
+import { scoreAd } from '@/lib/scoring/winning-ad-scorer';
 
 /**
  * Ad Library Scraper API - Full Filter Support
@@ -176,9 +178,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const startTime = Date.now();
   try {
     const body = await request.json();
-    const { rawData } = body;
+    const { rawData, save, scrapedBy } = body;
 
     if (!rawData) {
       return NextResponse.json({ error: 'rawData is required' }, { status: 400 });
@@ -187,14 +190,54 @@ export async function POST(request: NextRequest) {
     const scrapedAds = parseScrapedData(rawData);
     const metaAds = convertToMetaAds(scrapedAds);
 
+    // Score each ad
+    const scoredAds = metaAds.map(ad => {
+      const score = scoreAd({
+        firstSeen: ad.first_seen || undefined,
+        isActive: ad.is_active,
+        hasMultipleVersions: ad.raw_payload?.has_multiple_versions as boolean,
+        sharedCreativeCount: ad.raw_payload?.shared_creative_count as number,
+        platformCount: ad.raw_payload?.platform_icon_count as number,
+        mediaType: ad.media_type,
+        hasCta: !!ad.cta,
+        hasLandingUrl: !!ad.landing_url,
+        hasHeadline: !!ad.headline,
+      });
+      return { ...ad, _winScore: score.total, _runPhase: score.runPhase, _runDays: score.runDays };
+    });
+
+    // Optionally persist to Supabase
+    let persistResult = null;
+    if (save) {
+      try {
+        const scrapeResult = {
+          query: rawData.query || '',
+          country: rawData.country || 'US',
+          totalResults: parseInt(rawData.totalResults) || 0,
+          ads: scrapedAds,
+          scrapedAt: rawData.scrapedAt || new Date().toISOString(),
+        };
+        persistResult = await persistScrapeResult(
+          scrapeResult,
+          scrapedBy || 'api',
+          rawData.pageUrl,
+          Date.now() - startTime
+        );
+      } catch (persistError) {
+        console.error('Persist error (non-fatal):', persistError);
+        persistResult = { error: persistError instanceof Error ? persistError.message : 'Persist failed' };
+      }
+    }
+
     return NextResponse.json({
       success: true,
       query: rawData.query,
       country: rawData.country,
       totalResults: parseInt(rawData.totalResults) || 0,
-      adsExtracted: metaAds.length,
-      ads: metaAds,
+      adsExtracted: scoredAds.length,
+      ads: scoredAds,
       scrapedAt: rawData.scrapedAt,
+      ...(persistResult ? { persistence: persistResult } : {}),
     });
   } catch (error) {
     console.error('Ad Library parse error:', error);
