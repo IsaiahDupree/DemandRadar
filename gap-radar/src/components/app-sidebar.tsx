@@ -33,6 +33,7 @@ import {
   Target,
   Crosshair,
   Users,
+  Eye,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -85,6 +86,11 @@ const analysisNavItems = [
     title: "Market Trends",
     url: "/dashboard/trends",
     icon: TrendingUp,
+  },
+  {
+    title: "Ad Intelligence",
+    url: "/dashboard/ad-intelligence",
+    icon: Eye,
   },
 ];
 
