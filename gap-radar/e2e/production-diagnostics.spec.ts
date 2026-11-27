@@ -44,7 +44,7 @@ const API_ENDPOINTS = [
 test.describe('Production Smoke Diagnostics', () => {
   test.describe('Critical Routes - HTTP Status Checks', () => {
     for (const route of CRITICAL_ROUTES) {
-      test(\`\${route.name} (\${route.path}) should not return 404 or 500\`, async ({ page }) => {
+      test(`${route.name} (${route.path}) should not return 404 or 500`, async ({ page }) => {
         const consoleErrors: string[] = [];
 
         // Capture console errors
@@ -55,7 +55,7 @@ test.describe('Production Smoke Diagnostics', () => {
         });
 
         // Navigate to route
-        const response = await page.goto(\`\${BASE_URL}\${route.path}\`, {
+        const response = await page.goto(`${BASE_URL}${route.path}`, {
           waitUntil: 'domcontentloaded',
         });
 
@@ -86,7 +86,7 @@ test.describe('Production Smoke Diagnostics', () => {
         );
 
         if (criticalErrors.length > 0) {
-          console.warn(\`Console errors on \${route.name}:\`, criticalErrors);
+          console.warn(`Console errors on ${route.name}:`, criticalErrors);
         }
       });
     }
@@ -105,7 +105,7 @@ test.describe('Production Smoke Diagnostics', () => {
         }
       });
 
-      await page.goto(\`\${BASE_URL}/\`, {
+      await page.goto(`${BASE_URL}/`, {
         waitUntil: 'networkidle',
       });
 
@@ -134,7 +134,7 @@ test.describe('Production Smoke Diagnostics', () => {
         }
       });
 
-      await page.goto(\`\${BASE_URL}/login\`, {
+      await page.goto(`${BASE_URL}/login`, {
         waitUntil: 'networkidle',
       });
 
@@ -150,8 +150,8 @@ test.describe('Production Smoke Diagnostics', () => {
 
   test.describe('API Endpoint Health', () => {
     for (const endpoint of API_ENDPOINTS) {
-      test(\`\${endpoint.name} should return \${endpoint.expectedStatus}\`, async ({ request }) => {
-        const response = await request.fetch(\`\${BASE_URL}\${endpoint.path}\`, {
+      test(`${endpoint.name} should return ${endpoint.expectedStatus}`, async ({ request }) => {
+        const response = await request.fetch(`${BASE_URL}${endpoint.path}`, {
           method: endpoint.method,
         });
 
@@ -162,7 +162,7 @@ test.describe('Production Smoke Diagnostics', () => {
 
   test.describe('Essential Page Elements', () => {
     test('Home page should render hero section', async ({ page }) => {
-      await page.goto(\`\${BASE_URL}/\`);
+      await page.goto(`${BASE_URL}/`);
 
       // Check for hero heading
       const hero = page.locator('h1').first();
@@ -175,7 +175,7 @@ test.describe('Production Smoke Diagnostics', () => {
     });
 
     test('Login page should render login form', async ({ page }) => {
-      await page.goto(\`\${BASE_URL}/login\`);
+      await page.goto(`${BASE_URL}/login`);
 
       // Check for email input
       const emailInput = page.locator('input[type="email"]').first();
@@ -191,7 +191,7 @@ test.describe('Production Smoke Diagnostics', () => {
     });
 
     test('Pricing page should render pricing plans', async ({ page }) => {
-      await page.goto(\`\${BASE_URL}/pricing\`);
+      await page.goto(`${BASE_URL}/pricing`);
 
       // Check for pricing content
       const pricingContent = page.locator('text=/\\$|Free|Starter|Builder|Agency/i').first();
@@ -209,11 +209,11 @@ test.describe('Production Smoke Diagnostics', () => {
 
         // Track failed CSS/JS resources
         if ((url.endsWith('.css') || url.endsWith('.js')) && status >= 400) {
-          failedResources.push(\`\${url} (\${status})\`);
+          failedResources.push(`${url} (${status})`);
         }
       });
 
-      await page.goto(\`\${BASE_URL}/\`, {
+      await page.goto(`${BASE_URL}/`, {
         waitUntil: 'load',
       });
 
@@ -231,7 +231,7 @@ test.describe('Production Smoke Diagnostics', () => {
         setTimeout(() => route.continue(), 100);
       });
 
-      const response = await page.goto(\`\${BASE_URL}/\`, {
+      const response = await page.goto(`${BASE_URL}/`, {
         waitUntil: 'domcontentloaded',
         timeout: 30000, // Allow more time for slow network
       });
@@ -248,7 +248,7 @@ test.describe('Production Smoke Diagnostics', () => {
     test('Home page should load within acceptable time', async ({ page }) => {
       const startTime = Date.now();
 
-      await page.goto(\`\${BASE_URL}/\`, {
+      await page.goto(`${BASE_URL}/`, {
         waitUntil: 'domcontentloaded',
       });
 
@@ -257,7 +257,7 @@ test.describe('Production Smoke Diagnostics', () => {
       // Should load in under 5 seconds (generous threshold for production)
       expect(loadTime).toBeLessThan(5000);
 
-      console.log(\`Home page load time: \${loadTime}ms\`);
+      console.log(`Home page load time: ${loadTime}ms`);
     });
   });
 });
@@ -266,7 +266,7 @@ test.describe('Production-Specific Checks', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Chromium-only test');
 
   test('Should not expose development tools in production', async ({ page }) => {
-    await page.goto(\`\${BASE_URL}/\`);
+    await page.goto(`${BASE_URL}/`);
 
     // Check that React DevTools warning is not present (indicates production build)
     const content = await page.content();

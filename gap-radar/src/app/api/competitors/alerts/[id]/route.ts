@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/server';
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
@@ -48,10 +48,11 @@ export async function PATCH(
     }
 
     // Update the alert
+    const { id } = await params;
     const { data: alert, error } = await supabase
       .from('competitor_alerts')
       .update(updates)
-      .eq('id', params.id)
+      .eq('id', id)
       .eq('user_id', user.id) // Ensure user owns this alert
       .select()
       .single();

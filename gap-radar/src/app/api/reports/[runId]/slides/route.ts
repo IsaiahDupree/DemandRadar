@@ -1,6 +1,6 @@
 /**
  * API Route: Export Report as Slides (PPTX)
- * GET /api/reports/:id/slides
+ * GET /api/reports/:runId/slides
  *
  * Generates and downloads a PowerPoint presentation from a report
  */
@@ -12,10 +12,10 @@ import { generateSlides, SlideGeneratorOptions } from '@/lib/reports/slide-gener
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ runId: string }> }
 ) {
   try {
-    const { id } = await params;
+    const { runId } = await params;
 
     // Get authenticated user
     const supabase = await createClient();
@@ -39,7 +39,7 @@ export async function GET(
     };
 
     // Generate report data
-    const reportData = await generateReport(id, user.id);
+    const reportData = await generateReport(runId, user.id);
 
     // Generate slides
     const buffer = await generateSlides(reportData, options);

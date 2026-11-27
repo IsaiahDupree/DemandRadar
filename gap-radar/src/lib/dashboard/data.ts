@@ -3,7 +3,8 @@
  * Fetches real data from Supabase for the dashboard
  */
 
-import { Run, GapOpportunity, ConceptIdea } from '@/types';
+import type { Cluster, ConceptIdea, GapOpportunity, Run, UGCRecommendations } from '@/types';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 /**
  * Fetches recent runs for the current user
@@ -197,7 +198,7 @@ export async function fetchGapsPageData(supabase: any, userId: string) {
   ]);
 
   // Transform gaps
-  const gaps = (gapsResult.data || []).map((gap: any) => ({
+  const gaps: GapOpportunity[] = (gapsResult.data || []).map((gap: any) => ({
     id: gap.id,
     runId: gap.run_id,
     gapType: gap.gap_type,
@@ -211,7 +212,7 @@ export async function fetchGapsPageData(supabase: any, userId: string) {
   }));
 
   // Transform clusters
-  const clusters = (clustersResult.data || []).map((cluster: any) => ({
+  const clusters: Cluster[] = (clustersResult.data || []).map((cluster: any) => ({
     id: cluster.id,
     runId: cluster.run_id,
     clusterType: cluster.cluster_type,
@@ -266,59 +267,90 @@ export async function fetchGapsPageData(supabase: any, userId: string) {
 /**
  * Fetches UGC page data including UGC assets and recommendations
  */
-export async function fetchUGCPageData(supabase: any, userId: string) {
+export type UGCDashboardRecommendations = Pick<UGCRecommendations, 'hooks' | 'scripts' | 'shotList' | 'angleMap'>;
+
+export const emptyUGCDashboardRecommendations: UGCDashboardRecommendations = {
+  hooks: [],
+  scripts: [],
+  shotList: [],
+  angleMap: [],
+};
+
+type UGCRecommendationRow = {
+  hooks: UGCDashboardRecommendations['hooks'] | null;
+  scripts: UGCDashboardRecommendations['scripts'] | null;
+  shot_list: UGCDashboardRecommendations['shotList'] | null;
+  angle_map: UGCDashboardRecommendations['angleMap'] | null;
+};
+
+export async function fetchUGCPageData(supabase: SupabaseClient, userId: string) {
   // First get run IDs for this user
-  const { data: runs } = await supabase
+  const { data: runs, error: runsError } = await supabase
     .from('runs')
     .select('id')
     .eq('user_id', userId);
 
+  if (runsError) throw runsError;
   if (!runs || runs.length === 0) {
     return {
       ugcAssets: [],
-      recommendations: [],
+      recommendations: emptyUGCDashboardRecommendations,
     };
   }
 
-  const runIds = runs.map((r: any) => r.id);
+  const runIds = runs.map((run) => run.id);
 
-  // Fetch UGC assets
-  const { data: ugcData, error: ugcError } = await supabase
-    .from('ugc_assets')
-    .select(`
-      *,
-      ugc_metrics (
-        views,
-        likes,
-        comments,
-        shares,
-        reach_unique_users,
-        engagement_rate
-      )
-    `)
-    .in('run_id', runIds)
-    .order('created_at', { ascending: false });
+  const [assetsResult, recommendationsResult] = await Promise.all([
+    supabase
+      .from('ugc_assets')
+      .select(`
+        id, source, platform, caption,
+        ugc_metrics (views, likes, comments, shares, score),
+        ugc_patterns (hook_type, format, proof_type, cta_style)
+      `)
+      .in('run_id', runIds)
+      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false, referencedTable: 'ugc_metrics' })
+      .order('id', { ascending: false, referencedTable: 'ugc_metrics' })
+      .limit(1, { referencedTable: 'ugc_metrics' })
+      .order('created_at', { ascending: false, referencedTable: 'ugc_patterns' })
+      .order('id', { ascending: false, referencedTable: 'ugc_patterns' })
+      .limit(1, { referencedTable: 'ugc_patterns' }),
+    supabase
+      .from('ugc_recommendations')
+      .select('hooks, scripts, shot_list, angle_map')
+      .in('run_id', runIds)
+      .order('created_at', { ascending: false }),
+  ]);
 
-  if (ugcError) {
-    console.error('Error fetching UGC assets:', ugcError);
-  }
+  if (assetsResult.error) throw assetsResult.error;
+  if (recommendationsResult.error) throw recommendationsResult.error;
 
   // Transform UGC assets
-  const ugcAssets = (ugcData || []).map((asset: any) => ({
-    id: asset.id,
-    runId: asset.run_id,
-    source: asset.source,
-    platform: asset.platform,
-    url: asset.url,
-    thumbnailUrl: asset.thumbnail_url,
-    caption: asset.caption,
-    postedAt: asset.posted_at ? new Date(asset.posted_at) : undefined,
-    metrics: asset.ugc_metrics?.[0] || {},
-  }));
+  const ugcAssets = (assetsResult.data ?? []).map((asset) => {
+    const pattern = asset.ugc_patterns[0];
+    return {
+      id: asset.id,
+      source: asset.source,
+      platform: asset.platform,
+      caption: asset.caption,
+      metrics: asset.ugc_metrics[0] ?? null,
+      patterns: pattern ? {
+        hookType: pattern.hook_type,
+        format: pattern.format,
+        proofType: pattern.proof_type,
+        ctaStyle: pattern.cta_style,
+      } : null,
+    };
+  }).sort((a, b) => (b.metrics?.score ?? 0) - (a.metrics?.score ?? 0));
 
-  // For recommendations, we would typically fetch from a separate table
-  // For now, return empty array since there's no ugc_recommendations table in schema
-  const recommendations: any[] = [];
+  const rows: UGCRecommendationRow[] = recommendationsResult.data ?? [];
+  const recommendations: UGCDashboardRecommendations = {
+    hooks: rows.flatMap((row) => row.hooks ?? []),
+    scripts: rows.flatMap((row) => row.scripts ?? []),
+    shotList: rows.flatMap((row) => row.shot_list ?? []),
+    angleMap: rows.flatMap((row) => row.angle_map ?? []),
+  };
 
   return {
     ugcAssets,

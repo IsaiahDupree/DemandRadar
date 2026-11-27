@@ -332,7 +332,7 @@ describe('/api/competitors', () => {
       createClient.mockResolvedValue(mockSupabase);
 
       const request = new Request('http://localhost:3000/api/competitors/comp-123') as any;
-      const params = { id: 'comp-123' };
+      const params = Promise.resolve({ id: 'comp-123' });
       const response = await DELETE(request, { params });
       expect(response.status).toBe(200);
 
@@ -354,7 +354,7 @@ describe('/api/competitors', () => {
       createClient.mockResolvedValue(mockSupabase);
 
       const request = new Request('http://localhost:3000/api/competitors/comp-123') as any;
-      const params = { id: 'comp-123' };
+      const params = Promise.resolve({ id: 'comp-123' });
       const response = await DELETE(request, { params });
       expect(response.status).toBe(401);
     });

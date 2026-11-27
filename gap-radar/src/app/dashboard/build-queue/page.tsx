@@ -85,17 +85,11 @@ function getComplexityBadge(complexity: BuildComplexity | null) {
     quarter: "bg-red-500/10 text-red-600",
   };
 
-  const icons: Record<string, JSX.Element> = {
-    weekend: <Clock className="h-3 w-3" />,
-    month: <Clock className="h-3 w-3" />,
-    quarter: <Clock className="h-3 w-3" />,
-  };
-
   if (!complexity) return null;
 
   return (
     <Badge className={`${colors[complexity]} border-0 gap-1`}>
-      {icons[complexity]}
+      <Clock className="h-3 w-3" />
       {complexity}
     </Badge>
   );

@@ -291,17 +291,16 @@ export default function CompetitorDetailPage() {
         <Card>
           <CardContent className="pt-6">
             <EmptyState
-              title="Error"
+              headline="Error"
               description={error}
-              action={
+            >
+              <Button asChild>
                 <Link href="/dashboard/competitors">
-                  <Button>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Competitors
-                  </Button>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Competitors
                 </Link>
-              }
-            />
+              </Button>
+            </EmptyState>
           </CardContent>
         </Card>
       </div>
@@ -421,7 +420,7 @@ export default function CompetitorDetailPage() {
         <CardContent>
           {newAds.length === 0 ? (
             <EmptyState
-              title="No New Ads This Week"
+              headline="No New Ads This Week"
               description="No new ad campaigns detected in the past 7 days"
             />
           ) : (
@@ -473,7 +472,7 @@ export default function CompetitorDetailPage() {
         <CardContent>
           {topPerformingAds.length === 0 ? (
             <EmptyState
-              title="No Long-Running Ads"
+              headline="No Long-Running Ads"
               description="No ads have been running for 30+ days yet"
             />
           ) : (
@@ -527,7 +526,7 @@ export default function CompetitorDetailPage() {
         <CardContent>
           {patterns.length === 0 ? (
             <EmptyState
-              title="No Patterns Detected"
+              headline="No Patterns Detected"
               description="Not enough data to identify creative patterns yet. Check back after more ads are collected."
             />
           ) : (

@@ -1,6 +1,6 @@
 /**
  * Tests for Slides Export API
- * GET /api/reports/[id]/slides
+ * GET /api/reports/[runId]/slides
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -42,12 +42,12 @@ jest.mock('@/lib/reports/slide-generator', () => ({
 }));
 
 // Must import after mocks
-import { GET } from '@/app/api/reports/[id]/slides/route';
+import { GET } from '@/app/api/reports/[runId]/slides/route';
 import { createClient } from '@/lib/supabase/server';
 import { generateReport } from '@/lib/reports/generator';
 import { generateSlides } from '@/lib/reports/slide-generator';
 
-describe('GET /api/reports/[id]/slides', () => {
+describe('GET /api/reports/[runId]/slides', () => {
   const mockUser = {
     id: 'user-123',
     email: 'test@example.com',
@@ -84,7 +84,7 @@ describe('GET /api/reports/[id]/slides', () => {
     });
 
     const request = new NextRequest('http://localhost:3000/api/reports/run-123/slides');
-    const params = { id: 'run-123' };
+    const params = Promise.resolve({ runId: 'run-123' });
 
     const response = await GET(request, { params });
     const json = await response.json();
@@ -103,7 +103,7 @@ describe('GET /api/reports/[id]/slides', () => {
     (generateReport as jest.Mock).mockRejectedValue(new Error('Run not found'));
 
     const request = new NextRequest('http://localhost:3000/api/reports/invalid-id/slides');
-    const params = { id: 'invalid-id' };
+    const params = Promise.resolve({ runId: 'invalid-id' });
 
     const response = await GET(request, { params });
     const json = await response.json();
@@ -122,7 +122,7 @@ describe('GET /api/reports/[id]/slides', () => {
     (generateReport as jest.Mock).mockRejectedValue(new Error('Unauthorized'));
 
     const request = new NextRequest('http://localhost:3000/api/reports/run-123/slides');
-    const params = { id: 'run-123' };
+    const params = Promise.resolve({ runId: 'run-123' });
 
     const response = await GET(request, { params });
     const json = await response.json();
@@ -144,7 +144,7 @@ describe('GET /api/reports/[id]/slides', () => {
     (generateSlides as jest.Mock).mockResolvedValue(mockBuffer);
 
     const request = new NextRequest('http://localhost:3000/api/reports/run-123/slides');
-    const params = { id: 'run-123' };
+    const params = Promise.resolve({ runId: 'run-123' });
 
     const response = await GET(request, { params });
 
@@ -167,7 +167,7 @@ describe('GET /api/reports/[id]/slides', () => {
     (generateSlides as jest.Mock).mockResolvedValue(mockBuffer);
 
     const request = new NextRequest('http://localhost:3000/api/reports/run-123/slides?brandColor=%2310b981&includeCharts=false');
-    const params = { id: 'run-123' };
+    const params = Promise.resolve({ runId: 'run-123' });
 
     const response = await GET(request, { params });
 
@@ -201,7 +201,7 @@ describe('GET /api/reports/[id]/slides', () => {
     (generateSlides as jest.Mock).mockResolvedValue(mockBuffer);
 
     const request = new NextRequest('http://localhost:3000/api/reports/run-123/slides');
-    const params = { id: 'run-123' };
+    const params = Promise.resolve({ runId: 'run-123' });
 
     const response = await GET(request, { params });
 

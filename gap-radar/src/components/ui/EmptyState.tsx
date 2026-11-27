@@ -14,6 +14,7 @@ interface EmptyStateProps {
   icon?: React.ComponentType;
   primaryCTA?: CTAConfig;
   secondaryCTA?: CTAConfig;
+  children?: React.ReactNode;
   className?: string;
 }
 
@@ -24,6 +25,7 @@ export function EmptyState({
   icon: Icon,
   primaryCTA,
   secondaryCTA,
+  children,
   className,
 }: EmptyStateProps) {
   return (
@@ -49,7 +51,7 @@ export function EmptyState({
       </div>
 
       {/* CTAs */}
-      {(primaryCTA || secondaryCTA) && (
+      {(primaryCTA || secondaryCTA || children) && (
         <div className="flex gap-3 mt-2">
           {primaryCTA && (
             <Button onClick={primaryCTA.onClick}>{primaryCTA.label}</Button>
@@ -59,6 +61,7 @@ export function EmptyState({
               {secondaryCTA.label}
             </Button>
           )}
+          {children}
         </div>
       )}
     </div>

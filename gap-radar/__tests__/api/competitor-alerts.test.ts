@@ -261,7 +261,7 @@ describe('/api/competitors/alerts', () => {
         body: JSON.stringify({ is_read: true }),
       }) as any;
 
-      const params = { id: 'alert-1' };
+      const params = Promise.resolve({ id: 'alert-1' });
       const response = await PATCH(request, { params });
       expect(response.status).toBe(200);
 
@@ -306,7 +306,7 @@ describe('/api/competitors/alerts', () => {
         body: JSON.stringify({ is_dismissed: true }),
       }) as any;
 
-      const params = { id: 'alert-1' };
+      const params = Promise.resolve({ id: 'alert-1' });
       const response = await PATCH(request, { params });
       expect(response.status).toBe(200);
 
@@ -350,7 +350,7 @@ describe('/api/competitors/alerts', () => {
         body: JSON.stringify({ is_read: true, is_dismissed: true }),
       }) as any;
 
-      const params = { id: 'alert-1' };
+      const params = Promise.resolve({ id: 'alert-1' });
       const response = await PATCH(request, { params });
       expect(response.status).toBe(200);
 
@@ -377,7 +377,7 @@ describe('/api/competitors/alerts', () => {
         body: JSON.stringify({}),
       }) as any;
 
-      const params = { id: 'alert-1' };
+      const params = Promise.resolve({ id: 'alert-1' });
       const response = await PATCH(request, { params });
       expect(response.status).toBe(400);
     });
@@ -400,7 +400,7 @@ describe('/api/competitors/alerts', () => {
         body: JSON.stringify({ is_read: true }),
       }) as any;
 
-      const params = { id: 'alert-1' };
+      const params = Promise.resolve({ id: 'alert-1' });
       const response = await PATCH(request, { params });
       expect(response.status).toBe(401);
     });
@@ -437,7 +437,7 @@ describe('/api/competitors/alerts', () => {
         body: JSON.stringify({ is_read: true }),
       }) as any;
 
-      const params = { id: 'nonexistent' };
+      const params = Promise.resolve({ id: 'nonexistent' });
       const response = await PATCH(request, { params });
       expect(response.status).toBe(404);
     });

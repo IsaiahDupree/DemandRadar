@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Target, MessageSquare, ShoppingBag, Lightbulb, ArrowRight, Quote, ExternalLink, Search, Grid3x3, List, X, Bookmark } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchGapsPageData } from "@/lib/dashboard/data";
+import type { Cluster, GapOpportunity } from "@/types";
 
 function getGapTypeBadge(type: string) {
   const colors: Record<string, string> = {
@@ -36,8 +37,8 @@ export default function GapsPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [savedGapIds, setSavedGapIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const [gapOpportunities, setGapOpportunities] = useState<any[]>([]);
-  const [clusters, setClusters] = useState<any[]>([]);
+  const [gapOpportunities, setGapOpportunities] = useState<GapOpportunity[]>([]);
+  const [clusters, setClusters] = useState<Cluster[]>([]);
   const [adCreatives, setAdCreatives] = useState<any[]>([]);
   const [redditMentions, setRedditMentions] = useState<any[]>([]);
 

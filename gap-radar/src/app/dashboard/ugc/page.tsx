@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   Video,
   TrendingUp,
@@ -25,9 +26,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { fetchUGCPageData } from "@/lib/dashboard/data";
+import { emptyUGCDashboardRecommendations, fetchUGCPageData } from "@/lib/dashboard/data";
 
-function formatNumber(num: number) {
+function formatNumber(num: number | null) {
+  if (num == null) return "—";
   if (num >= 1000000) {
     return `${(num / 1000000).toFixed(1)}M`;
   }
@@ -81,30 +83,31 @@ function copyToClipboard(text: string) {
 
 export default function UGCPage() {
   const [loading, setLoading] = useState(true);
-  const [ugcAssets, setUgcAssets] = useState<any[]>([]);
-  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [ugcAssets, setUgcAssets] = useState<Awaited<ReturnType<typeof fetchUGCPageData>>['ugcAssets']>([]);
+  const [recommendations, setRecommendations] = useState(emptyUGCDashboardRecommendations);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Fetch UGC data from Supabase
   useEffect(() => {
     const loadUGCData = async () => {
       setLoading(true);
-      const supabase = createClient();
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          setLoadError("Sign in to view your UGC recommendations.");
+          return;
+        }
 
-      // Get current user
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        console.error('No user logged in');
+        const data = await fetchUGCPageData(supabase, user.id);
+        setUgcAssets(data.ugcAssets);
+        setRecommendations(data.recommendations);
+      } catch (error) {
+        console.error("Error fetching UGC data:", error);
+        setLoadError("UGC data could not be loaded. Try reloading the page.");
+      } finally {
         setLoading(false);
-        return;
       }
-
-      // Fetch UGC page data
-      const data = await fetchUGCPageData(supabase, user.id);
-
-      setUgcAssets(data.ugcAssets);
-      setRecommendations(data.recommendations);
-      setLoading(false);
     };
 
     loadUGCData();
@@ -124,6 +127,10 @@ export default function UGCPage() {
         </div>
       </div>
     );
+  }
+
+  if (loadError) {
+    return <EmptyState headline="UGC Winners" description={loadError} />;
   }
 
   return (
@@ -195,9 +202,7 @@ export default function UGCPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {ugcAssets
-                  .sort((a, b) => (b.metrics?.score || 0) - (a.metrics?.score || 0))
-                  .map((asset, index) => (
+                {ugcAssets.map((asset, index) => (
                     <div key={asset.id} className="flex gap-4 p-4 border rounded-lg">
                       <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-bold shrink-0">
                         {index + 1}

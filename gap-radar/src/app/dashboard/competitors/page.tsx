@@ -28,9 +28,6 @@ interface CompetitorAlert {
   created_at: string;
   is_read: boolean;
   competitor_id: string;
-  tracked_competitors?: {
-    competitor_name: string;
-  };
 }
 
 interface TrackedCompetitor {
@@ -89,10 +86,7 @@ export default function CompetitorDashboardPage() {
           description,
           created_at,
           is_read,
-          competitor_id,
-          tracked_competitors (
-            competitor_name
-          )
+          competitor_id
         `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
@@ -217,14 +211,11 @@ export default function CompetitorDashboardPage() {
         <Card>
           <CardContent className="pt-6">
             <EmptyState
-              title="Authentication Required"
+              headline="Authentication Required"
               description={error}
-              action={
-                <Link href="/login">
-                  <Button>Sign In</Button>
-                </Link>
-              }
-            />
+            >
+              <Button asChild><Link href="/login">Sign In</Link></Button>
+            </EmptyState>
           </CardContent>
         </Card>
       </div>
@@ -273,7 +264,7 @@ export default function CompetitorDashboardPage() {
         <CardContent>
           {alerts.length === 0 ? (
             <EmptyState
-              title="No Alerts Yet"
+              headline="No Alerts Yet"
               description="When competitors make significant moves, you'll see alerts here"
               icon={Bell}
             />
@@ -316,17 +307,16 @@ export default function CompetitorDashboardPage() {
         <CardContent>
           {competitors.length === 0 ? (
             <EmptyState
-              title="No Competitors Tracked"
+              headline="No Competitors Tracked"
               description="Start tracking competitors to monitor their ad campaigns and strategic moves"
-              action={
+            >
+              <Button asChild>
                 <Link href="/dashboard/competitors/new">
-                  <Button>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Track Your First Competitor
-                  </Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Track Your First Competitor
                 </Link>
-              }
-            />
+              </Button>
+            </EmptyState>
           ) : (
             <div className="space-y-3">
               {competitors.map((competitor) => (

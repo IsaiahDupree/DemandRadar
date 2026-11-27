@@ -31,6 +31,15 @@ export interface SubscriptionData {
   endedAt?: number;
 }
 
+type SubscriptionWebhookData = Stripe.Subscription & {
+  current_period_start?: number;
+  current_period_end?: number;
+};
+
+type InvoiceWebhookData = Stripe.Invoice & {
+  subscription?: string | Stripe.Subscription | null;
+};
+
 /**
  * Get or create a person record in the GDP and link their Stripe customer ID
  */
@@ -194,7 +203,7 @@ export async function createUnifiedEvent(
  */
 export async function handleCheckoutCompleted(
   session: Stripe.Checkout.Session,
-  subscription: Stripe.Subscription
+  subscription: SubscriptionWebhookData
 ): Promise<void> {
   const customerId = session.customer as string;
   const email = session.customer_details?.email || session.customer_email;
@@ -218,7 +227,8 @@ export async function handleCheckoutCompleted(
   }
 
   // Extract subscription details
-  const priceData = subscription.items.data[0]?.price;
+  const subscriptionItem = subscription.items.data[0];
+  const priceData = subscriptionItem?.price;
   const planName = getPlanNameFromPriceId(priceData?.id);
 
   // Create/update subscription record
@@ -231,8 +241,8 @@ export async function handleCheckoutCompleted(
     amountCents: priceData?.unit_amount || 0,
     billingInterval: priceData?.recurring?.interval,
     currency: subscription.currency,
-    currentPeriodStart: subscription.current_period_start,
-    currentPeriodEnd: subscription.current_period_end,
+    currentPeriodStart: subscriptionItem?.current_period_start ?? subscription.current_period_start,
+    currentPeriodEnd: subscriptionItem?.current_period_end ?? subscription.current_period_end,
     trialStart: subscription.trial_start || undefined,
     trialEnd: subscription.trial_end || undefined,
   });
@@ -257,7 +267,7 @@ export async function handleCheckoutCompleted(
  * Handle customer.subscription.updated event
  */
 export async function handleSubscriptionUpdated(
-  subscription: Stripe.Subscription
+  subscription: SubscriptionWebhookData
 ): Promise<void> {
   const customerId = subscription.customer as string;
 
@@ -270,7 +280,8 @@ export async function handleSubscriptionUpdated(
   }
 
   // Extract subscription details
-  const priceData = subscription.items.data[0]?.price;
+  const subscriptionItem = subscription.items.data[0];
+  const priceData = subscriptionItem?.price;
   const planName = getPlanNameFromPriceId(priceData?.id);
 
   // Update subscription record
@@ -283,8 +294,8 @@ export async function handleSubscriptionUpdated(
     amountCents: priceData?.unit_amount || 0,
     billingInterval: priceData?.recurring?.interval,
     currency: subscription.currency,
-    currentPeriodStart: subscription.current_period_start,
-    currentPeriodEnd: subscription.current_period_end,
+    currentPeriodStart: subscriptionItem?.current_period_start ?? subscription.current_period_start,
+    currentPeriodEnd: subscriptionItem?.current_period_end ?? subscription.current_period_end,
     trialStart: subscription.trial_start || undefined,
     trialEnd: subscription.trial_end || undefined,
     canceledAt: subscription.canceled_at || undefined,
@@ -354,7 +365,7 @@ export async function handleSubscriptionDeleted(
  * Handle invoice.payment_succeeded event
  */
 export async function handlePaymentSucceeded(
-  invoice: Stripe.Invoice
+  invoice: InvoiceWebhookData
 ): Promise<void> {
   const customerId = invoice.customer as string;
 
@@ -366,6 +377,8 @@ export async function handlePaymentSucceeded(
     return;
   }
 
+  const subscription = invoice.parent?.subscription_details?.subscription ?? invoice.subscription;
+
   // Create payment_succeeded unified event
   await createUnifiedEvent(
     personId,
@@ -373,7 +386,7 @@ export async function handlePaymentSucceeded(
     {
       amount_paid: invoice.amount_paid,
       billing_reason: invoice.billing_reason,
-      subscription_id: invoice.subscription,
+      subscription_id: typeof subscription === 'string' ? subscription : subscription?.id,
     },
     invoice
   );

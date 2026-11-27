@@ -33,16 +33,14 @@ interface RecommendationDetailProps {
   onSaveToQueue?: (recommendation: BuildRecommendation) => void;
 }
 
-function getComplexityBadge(complexity: string | null) {
-  if (!complexity) return null;
-
+function getComplexityBadge(complexity: NonNullable<BuildRecommendation['buildComplexity']>) {
   const colors = {
     weekend: 'bg-green-100 text-green-800 border-green-200',
     month: 'bg-blue-100 text-blue-800 border-blue-200',
     quarter: 'bg-orange-100 text-orange-800 border-orange-200',
   };
 
-  return colors[complexity as keyof typeof colors] || colors.month;
+  return colors[complexity] || colors.month;
 }
 
 function getConfidenceColor(score: number): string {
