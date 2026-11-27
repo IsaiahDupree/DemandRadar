@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/service';
+import { requireApiUser } from '@/lib/auth/access';
 import { scoreBatch, type DbAdRecord } from '@/lib/scoring/winning-ad-scorer';
 
 /**
@@ -9,16 +9,18 @@ import { scoreBatch, type DbAdRecord } from '@/lib/scoring/winning-ad-scorer';
  * weights or when ads have aged and their run_days have increased.
  *
  * Query params:
- *   batchSize    - Number of ads to process per batch (default 500, max 2000)
+ *   batchSize    - Number of ads to process per batch (default 500, max 1000)
  *   dryRun       - If "true", returns scores without updating DB
  */
 export async function POST(request: NextRequest) {
   try {
+    const access = await requireApiUser('admin');
+    if (access.response) return access.response;
+    const { supabase } = access;
     const params = request.nextUrl.searchParams;
-    const batchSize = Math.min(parseInt(params.get('batchSize') || '500') || 500, 2000);
+    const batchSize = Math.max(1, Math.min(parseInt(params.get('batchSize') || '500') || 500, 1000));
     const dryRun = params.get('dryRun') === 'true';
 
-    const supabase = createServiceClient();
     let totalProcessed = 0;
     let totalUpdated = 0;
     let offset = 0;
@@ -45,15 +47,19 @@ export async function POST(request: NextRequest) {
       if (!dryRun) {
         // Update each record's win_score
         for (const item of scored) {
-          const { error: updateError } = await supabase
+          const { data: updated, error: updateError } = await supabase
             .from('ad_creatives')
             .update({ win_score: item.win_score })
-            .eq('id', item.id);
+            .eq('id', item.id)
+            .select('id')
+            .maybeSingle();
 
           if (updateError) {
             errors.push(`Update ${item.id}: ${updateError.message}`);
-          } else {
+          } else if (updated) {
             totalUpdated++;
+          } else {
+            errors.push(`Update ${item.id}: no row changed`);
           }
         }
       } else {
@@ -67,7 +73,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      success: true,
+      success: errors.length === 0,
       dryRun,
       totalProcessed,
       totalUpdated,

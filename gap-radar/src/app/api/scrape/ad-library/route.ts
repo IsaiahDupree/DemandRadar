@@ -9,6 +9,7 @@ import {
 } from '@/lib/collectors/ad-library-scraper';
 import { persistScrapeResult } from '@/lib/collectors/ad-library-persistence';
 import { scoreAd } from '@/lib/scoring/winning-ad-scorer';
+import { requireApiUser } from '@/lib/auth/access';
 
 /**
  * Ad Library Scraper API - Full Filter Support
@@ -38,6 +39,8 @@ import { scoreAd } from '@/lib/scoring/winning-ad-scorer';
  */
 
 export async function GET(request: NextRequest) {
+  const access = await requireApiUser('admin');
+  if (access.response) return access.response;
   const searchParams = request.nextUrl.searchParams;
   
   // Parse all filter parameters
@@ -178,6 +181,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const access = await requireApiUser('admin');
+  if (access.response) return access.response;
   const startTime = Date.now();
   try {
     const body = await request.json();

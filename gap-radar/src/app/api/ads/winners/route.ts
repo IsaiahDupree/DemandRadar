@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/service';
+import { requireApiUser } from '@/lib/auth/access';
 
 /**
  * GET /api/ads/winners
@@ -22,6 +22,9 @@ import { createServiceClient } from '@/lib/supabase/service';
  */
 export async function GET(request: NextRequest) {
   try {
+    const access = await requireApiUser();
+    if (access.response) return access.response;
+    const { supabase } = access;
     const params = request.nextUrl.searchParams;
     const minScore = parseInt(params.get('minScore') || '0') || 0;
     const maxScore = params.get('maxScore') ? parseInt(params.get('maxScore')!) : undefined;
@@ -33,14 +36,12 @@ export async function GET(request: NextRequest) {
     const query = params.get('query');
     const sortBy = params.get('sortBy') || 'win_score';
     const sortDir = params.get('sortDir') === 'asc' ? true : false;
-    const limit = Math.min(parseInt(params.get('limit') || '50') || 50, 200);
-    const offset = parseInt(params.get('offset') || '0') || 0;
-
-    const supabase = createServiceClient();
+    const limit = Math.max(1, Math.min(parseInt(params.get('limit') || '50') || 50, 200));
+    const offset = Math.max(0, parseInt(params.get('offset') || '0') || 0);
 
     let dbQuery = supabase
       .from('ad_creatives')
-      .select('*', { count: 'exact' })
+      .select('id, advertiser_name, creative_text, headline, description, cta, landing_url, landing_domain, first_seen, is_active, media_type, image_url, video_url, win_score, run_days, run_phase, platform_count, has_multiple_versions, library_id', { count: 'exact' })
       .gte('win_score', minScore);
 
     if (maxScore !== undefined) dbQuery = dbQuery.lte('win_score', maxScore);

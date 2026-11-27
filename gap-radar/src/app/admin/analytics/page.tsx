@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { isAdministrator } from '@/lib/auth/access';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from 'next/navigation';
 
@@ -25,9 +26,9 @@ export default async function AnalyticsDashboardPage() {
     redirect('/login');
   }
 
-  // TODO: Add admin role check
-  // For now, any authenticated user can access
-  // In production, add: if (!user.app_metadata?.role === 'admin') redirect('/dashboard')
+  if (!isAdministrator(user)) {
+    redirect('/dashboard');
+  }
 
   // Fetch analytics data
   const [usersResult, runsResult, reportsResult, projectsResult] = await Promise.all([

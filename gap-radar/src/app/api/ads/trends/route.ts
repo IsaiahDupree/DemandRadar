@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/service';
+import { requireApiUser } from '@/lib/auth/access';
 
 /**
  * GET /api/ads/trends
@@ -20,6 +20,9 @@ import { createServiceClient } from '@/lib/supabase/service';
  */
 export async function GET(request: NextRequest) {
   try {
+    const access = await requireApiUser();
+    if (access.response) return access.response;
+    const { supabase } = access;
     const params = request.nextUrl.searchParams;
     const niche = params.get('niche');
     const phase = params.get('phase');
@@ -28,15 +31,13 @@ export async function GET(request: NextRequest) {
     const dateTo = params.get('dateTo');
     const sortBy = params.get('sortBy') || 'snapshot_date';
     const sortDir = params.get('sortDir') === 'asc' ? true : false;
-    const limit = Math.min(parseInt(params.get('limit') || '50') || 50, 200);
-    const offset = parseInt(params.get('offset') || '0') || 0;
+    const limit = Math.max(1, Math.min(parseInt(params.get('limit') || '50') || 50, 200));
+    const offset = Math.max(0, parseInt(params.get('offset') || '0') || 0);
     const history = params.get('history') === 'true';
-
-    const supabase = createServiceClient();
 
     let dbQuery = supabase
       .from('niche_trends')
-      .select('*', { count: 'exact' });
+      .select('id, niche_query, snapshot_date, active_advertisers, new_advertisers_7d, total_active_ads, avg_run_days, ads_with_video_pct, trend_score, trend_phase, top_ctas, top_landing_domains', { count: 'exact' });
 
     if (niche) {
       if (history) {

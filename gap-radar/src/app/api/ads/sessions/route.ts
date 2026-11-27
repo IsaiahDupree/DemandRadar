@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/service';
+import { requireApiUser } from '@/lib/auth/access';
 
 /**
  * GET /api/ads/sessions
@@ -18,6 +18,9 @@ import { createServiceClient } from '@/lib/supabase/service';
  */
 export async function GET(request: NextRequest) {
   try {
+    const access = await requireApiUser('admin');
+    if (access.response) return access.response;
+    const { supabase } = access;
     const params = request.nextUrl.searchParams;
     const query = params.get('query');
     const scrapedBy = params.get('scrapedBy');
@@ -25,14 +28,12 @@ export async function GET(request: NextRequest) {
     const dateTo = params.get('dateTo');
     const sortBy = params.get('sortBy') || 'created_at';
     const sortDir = params.get('sortDir') === 'asc' ? true : false;
-    const limit = Math.min(parseInt(params.get('limit') || '50') || 50, 200);
-    const offset = parseInt(params.get('offset') || '0') || 0;
-
-    const supabase = createServiceClient();
+    const limit = Math.max(1, Math.min(parseInt(params.get('limit') || '50') || 50, 200));
+    const offset = Math.max(0, parseInt(params.get('offset') || '0') || 0);
 
     let dbQuery = supabase
       .from('ad_scrape_sessions')
-      .select('*', { count: 'exact' });
+      .select('id, query, country, total_results, ads_extracted, ads_new, ads_updated, scraped_by, duration_ms, created_at', { count: 'exact' });
 
     if (query) dbQuery = dbQuery.ilike('query', `%${query}%`);
     if (scrapedBy) dbQuery = dbQuery.eq('scraped_by', scrapedBy);

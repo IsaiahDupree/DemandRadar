@@ -6,8 +6,14 @@ const publicPaths = new Set([
   ...Object.keys(publicPages), '/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image',
 ])
 
+const sessionCheckedByRoute = new Set([
+  '/api/ads/advertisers', '/api/ads/rescore', '/api/ads/sessions', '/api/ads/trends',
+  '/api/ads/winners', '/api/scrape/ad-library',
+])
+
 export async function middleware(request: NextRequest) {
-  if (publicPaths.has(request.nextUrl.pathname)) return NextResponse.next()
+  const { pathname } = request.nextUrl
+  if (publicPaths.has(pathname) || sessionCheckedByRoute.has(pathname)) return NextResponse.next()
   return await updateSession(request)
 }
 

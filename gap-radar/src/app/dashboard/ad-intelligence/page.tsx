@@ -624,15 +624,23 @@ function AdvertisersTab() {
 function SessionsTab() {
   const [sessions, setSessions] = useState<ScrapeSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchSessions = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/ads/sessions?limit=50');
+      if (res.status === 403) {
+        setError('Scrape history is available to administrators.');
+        return;
+      }
+      if (!res.ok) throw new Error('Could not load scrape history');
       const data = await res.json();
       setSessions(data.sessions || []);
     } catch (err) {
       console.error('Failed to fetch sessions:', err);
+      setError('Scrape history could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -652,6 +660,8 @@ function SessionsTab() {
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
+      ) : error ? (
+        <p className="text-sm text-muted-foreground" role="status">{error}</p>
       ) : sessions.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-center">
