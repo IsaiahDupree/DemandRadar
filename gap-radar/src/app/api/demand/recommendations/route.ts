@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceClient } from '@/lib/supabase/service';
 import { generateBuildRecommendations } from '@/lib/demand-intelligence/signal-collector';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 /**
  * GET /api/demand/recommendations
@@ -20,6 +16,7 @@ const supabase = createClient(
  */
 export async function GET(request: NextRequest) {
   try {
+    const supabase = createServiceClient();
     const { searchParams } = new URL(request.url);
     const niche = searchParams.get('niche');
     const status = searchParams.get('status');
@@ -109,6 +106,7 @@ export async function POST(request: NextRequest) {
  */
 export async function PATCH(request: NextRequest) {
   try {
+    const supabase = createServiceClient();
     const body = await request.json();
     const { id, status, notes, is_saved } = body;
 

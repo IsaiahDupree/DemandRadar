@@ -97,22 +97,37 @@ export default function IdeasPage() {
   const [conceptIdeas, setConceptIdeas] = useState<ConceptIdea[]>([]);
   const [appStoreResults, setAppStoreResults] = useState<AppStoreResult[]>([]);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      setLoading(true);
-      // TODO: Get actual run ID from URL params or user context
-      const runId = 'default-run'; // Replace with actual run ID
+      try {
+        const supabase = createClient();
+        const { data: run, error } = await supabase
+          .from('runs')
+          .select('id')
+          .eq('status', 'complete')
+          .order('finished_at', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-      const [ideas, apps] = await Promise.all([
-        fetchConceptIdeas(supabase, runId),
-        fetchAppStoreResults(supabase, runId),
-      ]);
+        if (error) throw error;
+        if (!run) return;
 
-      setConceptIdeas(ideas);
-      setAppStoreResults(apps);
-      setLoading(false);
+        const [ideas, apps] = await Promise.all([
+          fetchConceptIdeas(supabase, run.id),
+          fetchAppStoreResults(supabase, run.id),
+        ]);
+
+        setConceptIdeas(ideas);
+        setAppStoreResults(apps);
+      } catch (error) {
+        console.error('Error loading product ideas:', error);
+        setLoadError(true);
+      } finally {
+        setLoading(false);
+      }
     }
     loadData();
   }, []);
@@ -124,6 +139,8 @@ export default function IdeasPage() {
       </div>
     );
   }
+
+  if (loadError) return <p role="alert">Product ideas could not be loaded. Try reloading this page.</p>;
 
   return (
     <div className="space-y-4 sm:space-y-6">

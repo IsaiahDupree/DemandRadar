@@ -126,7 +126,7 @@ export async function persistScrapeResult(
         onConflict: 'library_id',
         ignoreDuplicates: false,
       })
-      .select('id, created_at, updated_at')
+      .select('id')
       .single();
 
     if (upsertError) {

@@ -8,12 +8,9 @@
  * - Landing page copy
  */
 
-import OpenAI from "openai";
+import { getOpenAIClient } from "@/lib/ai/client";
 import type { WeeklySignals, DemandMetrics } from "../scoring/demand-score";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 export interface PlayRecommendation {
   type: "product" | "offer" | "distribution";
@@ -121,7 +118,7 @@ Format as JSON array with this exact structure:
 Be specific, actionable, and data-driven. Each action should be testable within a week.`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {
@@ -183,7 +180,7 @@ Generate 10 attention-grabbing ad hooks that:
 Return ONLY a JSON array of strings: ["hook1", "hook2", ...]`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {
@@ -241,7 +238,7 @@ Generate 10 email subject lines that:
 Return ONLY a JSON array of strings: ["subject1", "subject2", ...]`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {
@@ -297,7 +294,7 @@ Write a compelling 3-paragraph landing page copy that:
 Make it conversational, benefit-focused, and action-oriented. Max 150 words total.`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {

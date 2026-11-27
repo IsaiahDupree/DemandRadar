@@ -16,12 +16,11 @@ export default function UpdatePasswordPage() {
   const [loading, setLoading] = useState(false);
   const [isValidSession, setIsValidSession] = useState(false);
   const router = useRouter();
-  const supabase = createClient();
 
   useEffect(() => {
     // Check if user has a valid session (from password reset email)
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await createClient().auth.getSession();
       setIsValidSession(!!session);
 
       if (!session) {
@@ -31,7 +30,7 @@ export default function UpdatePasswordPage() {
     };
 
     checkSession();
-  }, [supabase, router]);
+  }, [router]);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +47,7 @@ export default function UpdatePasswordPage() {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.updateUser({
+    const { error } = await createClient().auth.updateUser({
       password: password,
     });
 

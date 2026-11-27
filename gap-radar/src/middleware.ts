@@ -1,7 +1,13 @@
-import { type NextRequest } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
+import { publicPages } from '@/lib/site-metadata'
+
+const publicPaths = new Set([
+  ...Object.keys(publicPages), '/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image',
+])
 
 export async function middleware(request: NextRequest) {
+  if (publicPaths.has(request.nextUrl.pathname)) return NextResponse.next()
   return await updateSession(request)
 }
 

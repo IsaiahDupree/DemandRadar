@@ -9,12 +9,9 @@
  * Each play is evidence-backed and priority-ordered.
  */
 
-import OpenAI from "openai";
+import { getOpenAIClient } from "@/lib/ai/client";
 import type { WeeklySignals, DemandMetrics } from "../scoring/demand-score";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 export interface PlayRecommendation {
   type: "product" | "offer" | "distribution";
@@ -77,7 +74,7 @@ Format as JSON array with this exact structure:
 Be specific, actionable, and data-driven. Each action should be testable within a week.`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {

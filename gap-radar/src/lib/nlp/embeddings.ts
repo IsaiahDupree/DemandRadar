@@ -7,14 +7,11 @@
  * - Query rewrite
  */
 
-import OpenAI from 'openai';
+import { getOpenAIClient } from "@/lib/ai/client";
 import { detectCategory } from './categories';
 import type { Suggestion } from './heuristics';
 import { extractEntities, recognizeCompetitors } from './entities';
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 export interface NLPSuggestionResponse {
   suggestions: Suggestion[];
@@ -55,7 +52,7 @@ export async function generateServerSuggestions(query: string): Promise<NLPSugge
 
   try {
     // Use LLM to generate comprehensive suggestions
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
         {
@@ -162,7 +159,7 @@ Rules:
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
   try {
-    const response = await openai.embeddings.create({
+    const response = await getOpenAIClient().embeddings.create({
       model: 'text-embedding-3-small',
       input: text
     });

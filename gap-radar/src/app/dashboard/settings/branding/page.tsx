@@ -29,7 +29,6 @@ const DEFAULT_SETTINGS: BrandingSettings = {
 };
 
 export default function BrandingSettingsPage() {
-  const supabase = createClient();
   const [settings, setSettings] = useState<BrandingSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,6 +40,7 @@ export default function BrandingSettingsPage() {
 
   async function loadSettings() {
     try {
+      const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
@@ -91,6 +91,7 @@ export default function BrandingSettingsPage() {
   async function saveSettings() {
     setSaving(true);
     try {
+      const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 

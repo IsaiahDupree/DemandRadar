@@ -1,8 +1,5 @@
-import OpenAI from "openai";
+import { getOpenAIClient } from "@/lib/ai/client";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 export interface NicheConfig {
   offeringName: string;
@@ -62,7 +59,7 @@ Return ONLY valid JSON in this exact format:
 Return structured JSON only.`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         { role: "system", content: systemPrompt },

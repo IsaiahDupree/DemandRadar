@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceClient } from '@/lib/supabase/service';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 /**
  * GET /api/strategies/playbooks
@@ -13,6 +9,7 @@ const supabase = createClient(
  */
 export async function GET(request: NextRequest) {
   try {
+    const supabase = createServiceClient();
     const { searchParams } = new URL(request.url);
     const niche = searchParams.get('niche');
     const growth = searchParams.get('growth_trend');
@@ -56,50 +53,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-/**
- * GET /api/strategies/playbooks/[niche]
- * 
- * Get a specific niche playbook with all related data
- */
-export async function getPlaybookByNiche(niche: string) {
-  const { data: playbook, error: playbookError } = await supabase
-    .from('niche_playbooks')
-    .select('*')
-    .eq('niche', niche)
-    .single();
-
-  if (playbookError) {
-    return null;
-  }
-
-  // Get winning ads for this niche
-  const { data: ads } = await supabase
-    .from('winning_ads_library')
-    .select('*')
-    .eq('niche', niche)
-    .limit(5);
-
-  // Get opportunity data
-  const { data: opportunity } = await supabase
-    .from('niche_opportunities')
-    .select('*')
-    .eq('niche', niche)
-    .single();
-
-  // Get recent signals
-  const { data: signals } = await supabase
-    .from('demand_signals')
-    .select('*')
-    .eq('niche', niche)
-    .order('detected_at', { ascending: false })
-    .limit(10);
-
-  return {
-    ...playbook,
-    winning_ads: ads || [],
-    opportunity,
-    recent_signals: signals || [],
-  };
 }

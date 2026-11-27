@@ -62,15 +62,12 @@ function ComparePageContent() {
   const [selectedRuns, setSelectedRuns] = useState<Run[]>([]);
   const [completedRuns, setCompletedRuns] = useState<Run[]>([]);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
 
   // Fetch completed runs on mount
   useEffect(() => {
     async function loadCompletedRuns() {
       setLoading(true);
-      // TODO: Get actual project ID from user session/context
-      const projectId = 'default-project'; // Replace with actual project ID
-      const runs = await fetchCompletedRuns(supabase, projectId);
+      const runs = await fetchCompletedRuns(createClient());
       setCompletedRuns(runs);
       setLoading(false);
     }
@@ -98,7 +95,7 @@ function ComparePageContent() {
   useEffect(() => {
     async function loadSelectedRuns() {
       if (selectedRunIds.length > 0) {
-        const runs = await fetchRunsByIds(supabase, selectedRunIds);
+        const runs = await fetchRunsByIds(createClient(), selectedRunIds);
         setSelectedRuns(runs);
       } else {
         setSelectedRuns([]);

@@ -4,16 +4,12 @@
  * Aggregates signals from multiple sources to identify market opportunities
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { createServiceClient } from '@/lib/supabase/service';
 import { collectRedditMentions, RedditMention } from '../collectors/reddit';
 import { collectMetaAds, MetaAd } from '../collectors/meta';
 import { collectGoogleTrends } from '../collectors/google-trends';
 import { calculateSearchScore } from '../scoring/search-score';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 // ============================================
 // TYPES
@@ -226,6 +222,7 @@ function calculateAdSpendScore(ads: MetaAd[], uniqueAdvertisers: number): number
  * Store demand signals in database
  */
 export async function storeSignals(signals: DemandSignal[]): Promise<void> {
+  const supabase = createServiceClient();
   if (signals.length === 0) return;
   
   const { error } = await supabase
@@ -251,6 +248,7 @@ export async function storeSignals(signals: DemandSignal[]): Promise<void> {
  * Update niche opportunity scores
  */
 export async function updateNicheScores(niche: string): Promise<void> {
+  const supabase = createServiceClient();
   const { error } = await supabase.rpc('update_niche_scores', { p_niche: niche });
   
   if (error) {
@@ -267,6 +265,7 @@ export async function getTopOpportunities(
   minScore: number = 50,
   trend?: string
 ): Promise<NicheOpportunity[]> {
+  const supabase = createServiceClient();
   const { data, error } = await supabase.rpc('get_top_opportunities', {
     p_limit: limit,
     p_min_score: minScore,
@@ -321,6 +320,7 @@ export async function collectAllSignals(niche: string): Promise<{
  * Run collection for all monitored niches
  */
 export async function collectAllNicheSignals(): Promise<void> {
+  const supabase = createServiceClient();
   // Get all niches to monitor
   const { data: niches, error } = await supabase
     .from('niche_opportunities')
@@ -354,6 +354,7 @@ export async function collectAllNicheSignals(): Promise<void> {
 export async function generateBuildRecommendations(
   niche: string
 ): Promise<BuildRecommendation | null> {
+  const supabase = createServiceClient();
   // Get recent signals for this niche
   const { data: signals, error: signalError } = await supabase
     .from('demand_signals')

@@ -2,8 +2,9 @@
 -- Ad Intelligence: Expand ad_creatives + winning ad scoring
 -- ============================================================
 
--- 1. Add scraped data columns to ad_creatives
+-- 1. Add fields for independent library scans, which do not belong to a report run.
 ALTER TABLE ad_creatives
+  ALTER COLUMN run_id DROP NOT NULL,
   ADD COLUMN IF NOT EXISTS library_id TEXT,
   ADD COLUMN IF NOT EXISTS landing_domain TEXT,
   ADD COLUMN IF NOT EXISTS image_url TEXT,
@@ -24,31 +25,45 @@ ALTER TABLE ad_creatives
   ADD COLUMN IF NOT EXISTS scraped_by TEXT CHECK (scraped_by IN ('safari', 'playwright', 'api', 'manual')),
   ADD COLUMN IF NOT EXISTS scrape_session_id TEXT;
 
--- 2. Winning ad scoring columns
+-- 2. Record duration at ingestion or rescoring. Stored generated columns
+-- cannot use the current time, and these values should stay indexed.
 ALTER TABLE ad_creatives
-  ADD COLUMN IF NOT EXISTS run_days INTEGER GENERATED ALWAYS AS (
-    CASE 
-      WHEN first_seen IS NOT NULL AND last_seen IS NOT NULL 
-      THEN GREATEST(1, EXTRACT(DAY FROM last_seen - first_seen)::INTEGER)
-      WHEN first_seen IS NOT NULL AND is_active = true
-      THEN GREATEST(1, EXTRACT(DAY FROM NOW() - first_seen)::INTEGER)
-      ELSE NULL
-    END
-  ) STORED,
-  ADD COLUMN IF NOT EXISTS run_phase TEXT GENERATED ALWAYS AS (
-    CASE
-      WHEN first_seen IS NULL THEN 'unknown'
-      WHEN EXTRACT(DAY FROM COALESCE(last_seen, NOW()) - first_seen) < 7 THEN 'testing'
-      WHEN EXTRACT(DAY FROM COALESCE(last_seen, NOW()) - first_seen) < 30 THEN 'promising'
-      WHEN EXTRACT(DAY FROM COALESCE(last_seen, NOW()) - first_seen) < 90 THEN 'winner'
-      ELSE 'evergreen'
-    END
-  ) STORED,
+  ADD COLUMN IF NOT EXISTS run_days INTEGER,
+  ADD COLUMN IF NOT EXISTS run_phase TEXT DEFAULT 'unknown',
   ADD COLUMN IF NOT EXISTS win_score NUMERIC DEFAULT 0;
 
--- 3. Unique constraint on library_id to support upserts
-CREATE UNIQUE INDEX IF NOT EXISTS idx_ad_creatives_library_id 
-  ON ad_creatives(library_id) WHERE library_id IS NOT NULL;
+CREATE OR REPLACE FUNCTION public.update_ad_creative_run_duration()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $$
+DECLARE
+  last_observed_at timestamptz;
+BEGIN
+  last_observed_at := COALESCE(NEW.last_seen, CASE WHEN NEW.is_active THEN statement_timestamp() END);
+  NEW.run_days := CASE
+    WHEN NEW.first_seen IS NULL OR last_observed_at IS NULL THEN NULL
+    ELSE GREATEST(1, ROUND(EXTRACT(EPOCH FROM last_observed_at - NEW.first_seen) / 86400)::integer)
+  END;
+  NEW.run_phase := CASE
+    WHEN NEW.run_days IS NULL THEN 'unknown'
+    WHEN NEW.run_days < 7 THEN 'testing'
+    WHEN NEW.run_days < 30 THEN 'promising'
+    WHEN NEW.run_days < 90 THEN 'winner'
+    ELSE 'evergreen'
+  END;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER ad_creatives_update_run_duration
+BEFORE INSERT OR UPDATE OF first_seen, last_seen, is_active, win_score ON public.ad_creatives
+FOR EACH ROW EXECUTE FUNCTION public.update_ad_creative_run_duration();
+
+UPDATE public.ad_creatives SET win_score = win_score WHERE first_seen IS NOT NULL;
+
+-- 3. A regular unique index supports ON CONFLICT (library_id) and allows multiple NULL IDs.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ad_creatives_library_id ON ad_creatives(library_id);
 
 -- 4. Indexes for ad intelligence queries
 CREATE INDEX IF NOT EXISTS idx_ad_creatives_advertiser ON ad_creatives(advertiser_name);

@@ -7,11 +7,8 @@
  * - 1 landing page paragraph
  */
 
-import OpenAI from 'openai';
+import { getOpenAIClient } from "@/lib/ai/client";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 export interface CopyGenerationInput {
   offeringName: string;
@@ -86,7 +83,7 @@ Generate exactly 3 attention-grabbing ad hooks that:
 Return as JSON: {"hooks": ["hook1", "hook2", "hook3"]}`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
         {
@@ -148,7 +145,7 @@ Generate exactly 3 compelling email subject lines that:
 Return as JSON: {"subjectLines": ["subject1", "subject2", "subject3"]}`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
         {
@@ -209,7 +206,7 @@ Generate a single compelling hero paragraph (2-3 sentences, ~40 words) that:
 Return as JSON: {"paragraph": "your paragraph here"}`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAIClient().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
         {

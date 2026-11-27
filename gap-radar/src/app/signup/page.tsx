@@ -17,7 +17,6 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const supabase = createClient();
 
   // Track signup started on page load
   useEffect(() => {
@@ -30,7 +29,7 @@ export default function SignupPage() {
     e.preventDefault();
     setLoading(true);
 
-    const { error, data } = await supabase.auth.signUp({
+    const { error, data } = await createClient().auth.signUp({
       email,
       password,
       options: {
@@ -61,7 +60,7 @@ export default function SignupPage() {
     trackSignup('started', 'google');
     trackSignupStarted('google');
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
@@ -79,7 +78,7 @@ export default function SignupPage() {
     trackSignup('started', 'other');
     trackSignupStarted('other');
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await createClient().auth.signInWithOAuth({
       provider: "github",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,

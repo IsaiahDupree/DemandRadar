@@ -56,18 +56,20 @@ export async function fetchAllRuns(
 }
 
 /**
- * Fetches only completed runs for a project
+ * Fetches completed runs the current account can access, optionally within one project.
  */
 export async function fetchCompletedRuns(
   supabase: SupabaseClient,
-  projectId: string
+  projectId?: string
 ): Promise<Run[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('runs')
     .select('*')
-    .eq('project_id', projectId)
-    .eq('status', 'complete')
-    .order('started_at', { ascending: false });
+    .eq('status', 'complete');
+
+  if (projectId) query = query.eq('project_id', projectId);
+
+  const { data, error } = await query.order('started_at', { ascending: false });
 
   if (error) {
     console.error('Error fetching completed runs:', error);

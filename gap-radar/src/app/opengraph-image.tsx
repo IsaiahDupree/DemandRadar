@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 // Image metadata
-export const alt = 'GapRadar - AI-Powered Market Gap Analysis';
+export const alt = 'DemandRadar - AI-Powered Market Gap Analysis';
 export const size = {
   width: 1200,
   height: 630,
@@ -47,7 +47,7 @@ export default async function Image() {
               marginBottom: '20px',
             }}
           >
-            GapRadar
+            DemandRadar
           </div>
 
           {/* Tagline */}
